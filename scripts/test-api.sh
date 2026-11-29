@@ -7,11 +7,11 @@ BASE_URL="${BASE_URL:-http://localhost:3000/api}"
 MCP_URL="${MCP_URL:-http://127.0.0.1:8000/mcp}"
 
 TOKEN="${API_TOKEN:-}"
-if [ -z "$TOKEN" ] && [ -f "$ROOT/backend/.env" ]; then
-  TOKEN="$(sed -n 's/^API_TOKEN=//p' "$ROOT/backend/.env" | tail -n 1 | tr -d "\"'\r")"
+if [ -z "$TOKEN" ] && [ -f "$ROOT/.env" ]; then
+  TOKEN="$(sed -n 's/^API_TOKEN=//p' "$ROOT/.env" | tail -n 1 | tr -d "\"'\r")"
 fi
 if [ -z "$TOKEN" ]; then
-  echo "No API_TOKEN: export it or set it in backend/.env" >&2
+  echo "No API_TOKEN: export it or set it in .env (repo root)" >&2
   exit 1
 fi
 

@@ -1,16 +1,19 @@
+from pathlib import Path
 from typing import Any
 import os
 
 import httpx
 from dotenv import load_dotenv
 
-load_dotenv()
+# Single .env at the repo root (absent on Vercel: project variables are used instead).
+load_dotenv(Path(__file__).resolve().parent.parent / ".env")
 
-API_URL = os.environ.get("API_URL", "http://localhost:3000/api")
+# Backend base URL, without /api (on Vercel, injected by the Services binding).
+API_URL = os.environ.get("API_URL", "http://localhost:3000").rstrip("/")
 API_TOKEN = os.environ.get("API_TOKEN", "")
 
 http = httpx.Client(
-    base_url=API_URL,
+    base_url=f"{API_URL}/api",
     headers={"Authorization": f"Bearer {API_TOKEN}"} if API_TOKEN != "" else None,
     timeout=10.0,
 )

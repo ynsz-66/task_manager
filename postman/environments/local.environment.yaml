@@ -4,4 +4,4 @@ values:
     value: ''
     enabled: true
     type: secret
-    description: Injected by scripts/test-api.sh from backend/.env
+    description: Injected by scripts/test-api.sh from the root .env

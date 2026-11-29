@@ -5,7 +5,8 @@ import { setupTasks } from './models/task.ts'
 import { startReminders } from './reminders.ts'
 
 try {
-  process.loadEnvFile()
+  // Single .env at the repo root (absent on Vercel: project variables are used instead).
+  process.loadEnvFile(new URL('../../.env', import.meta.url))
 } catch {
   // No .env: use the environment variables already set.
 }
@@ -29,9 +30,16 @@ await mongoose.connect(uri)
 console.log('connected to MongoDB')
 await setupCategories()
 await setupTasks()
-if (ntfyUrl && ntfyTopic) startReminders({ url: ntfyUrl, topic: ntfyTopic, token: ntfyToken || undefined })
-else console.log('NTFY_URL or NTFY_TOPIC not set: reminders disabled')
 
-createApp(apiToken).listen(port, () => {
-  console.log(`API listening on http://localhost:${port}`)
-})
+const app = createApp(apiToken)
+export default app
+
+// On Vercel the function serves the exported app: no server to start, no timer (no reminders).
+if (!process.env.VERCEL) {
+  if (ntfyUrl && ntfyTopic) startReminders({ url: ntfyUrl, topic: ntfyTopic, token: ntfyToken || undefined })
+  else console.log('NTFY_URL or NTFY_TOPIC not set: reminders disabled')
+
+  app.listen(port, () => {
+    console.log(`API listening on http://localhost:${port}`)
+  })
+}

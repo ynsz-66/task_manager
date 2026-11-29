@@ -14,7 +14,8 @@ services:
     build: ./backend
     restart: unless-stopped
     environment:
-      MONGODB_URI: ${MONGODB_URI:?MONGODB_URI missing, see .env.example}
+      # Compose host names, not the localhost values of the shared .env.
+      MONGODB_URI: mongodb://mongo:27017/task_manager
       API_TOKEN: ${API_TOKEN:?API_TOKEN missing, see .env.example}
       PORT: 3000
       # Optional: reminders are off without NTFY_URL (ntfy root URL) and NTFY_TOPIC.
@@ -32,8 +33,9 @@ services:
     build: ./mcp
     restart: unless-stopped
     environment:
-      API_URL: ${API_URL:?API_URL missing, see .env.example}
+      API_URL: http://api:3000
       API_TOKEN: ${API_TOKEN:?API_TOKEN missing, see .env.example}
+      MCP_TOKEN: ${MCP_TOKEN:-}
     networks:
       - default
       - proxy

@@ -1,11 +1,43 @@
+import hmac
 import os
 from typing import Any
 
 from mcp.server.fastmcp import FastMCP
+from starlette.responses import JSONResponse
+from starlette.types import ASGIApp, Receive, Scope, Send
 
 import client
 
-mcp = FastMCP("tasks_tools", host=os.environ.get("MCP_HOST", "127.0.0.1"), port=int(os.environ.get("MCP_PORT", 8000)))
+ON_VERCEL = bool(os.environ.get("VERCEL"))
+MCP_TOKEN = os.environ.get("MCP_TOKEN", "")
+if ON_VERCEL and MCP_TOKEN == "":
+    raise RuntimeError("MCP_TOKEN is not set (Vercel project variable)")
+
+mcp = FastMCP(
+    "tasks_tools",
+    # 0.0.0.0 on Vercel: FastMCP's DNS-rebinding check would otherwise reject the Vercel domain.
+    host="0.0.0.0" if ON_VERCEL else os.environ.get("MCP_HOST", "127.0.0.1"),
+    port=int(os.environ.get("MCP_PORT", 8000)),
+    # Serverless: no session kept between requests, plain JSON instead of SSE streams.
+    stateless_http=ON_VERCEL,
+    json_response=ON_VERCEL,
+)
+
+
+class RequireToken:
+    """ASGI middleware: every HTTP request must carry "Authorization: Bearer <MCP_TOKEN>"."""
+
+    def __init__(self, app: ASGIApp, token: str) -> None:
+        self.app = app
+        self.expected = f"Bearer {token}".encode()
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] == "http":
+            header = dict(scope["headers"]).get(b"authorization", b"")
+            if not hmac.compare_digest(header, self.expected):
+                await JSONResponse({"error": "unauthorized"}, status_code=401)(scope, receive, send)
+                return
+        await self.app(scope, receive, send)
 
 
 @mcp.tool()
@@ -125,6 +157,10 @@ def get_category_task(
     Get the not-done tasks of one category in the database, sorted by `position`, as {"tasks": [...]}.
     """
     return client.get_category_task(category_id)
+
+
+# Entry point for Vercel (server:app). Without MCP_TOKEN (local, docker) the endpoint stays open.
+app = RequireToken(mcp.streamable_http_app(), MCP_TOKEN) if MCP_TOKEN else mcp.streamable_http_app()
 
 
 if __name__ == "__main__":

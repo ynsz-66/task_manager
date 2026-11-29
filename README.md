@@ -76,18 +76,19 @@ task_manager/
 - Python 3.12+ and [`uv`](https://docs.astral.sh/uv/)
 - MongoDB (local install, or Docker: `docker run -d -p 27017:27017 --name mongo mongo:8`)
 
+### 0. Environment
+
+One `.env` at the repo root, read by the back end, the Vite proxy and the MCP server:
+
+```bash
+cp .env.example .env    # then set API_TOKEN
+```
+
 ### 1. Back end
 
 ```bash
 cd backend
 npm install
-```
-
-Create `backend/.env`:
-
-```env
-MONGODB_URI=mongodb://localhost:27017/task_manager
-API_TOKEN=any-long-random-string
 ```
 
 ```bash
@@ -102,16 +103,9 @@ npm install
 npm run dev    # http://localhost:5173
 ```
 
-The Vite dev server proxies `/api` to the back end and adds the token read from `backend/.env`.
+The Vite dev server proxies `/api` to the back end and adds the token read from the root `.env`.
 
 ### 3. MCP server (optional)
-
-Create `mcp/.env`:
-
-```env
-API_URL=http://localhost:3000/api
-API_TOKEN=same-token-as-backend
-```
 
 ```bash
 cd mcp
