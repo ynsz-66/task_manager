@@ -20,8 +20,8 @@ scripts:
       pm.test('access cookie: HttpOnly, Secure, SameSite=Strict, Path=/api', () => {
         pm.expect(access).to.include('HttpOnly').and.include('Secure').and.include('SameSite=Strict').and.include('Path=/api;')
       })
-      pm.test('refresh cookie: HttpOnly, Secure, SameSite=Strict, Path=/api/auth/refresh-token', () => {
-        pm.expect(refresh).to.include('HttpOnly').and.include('Secure').and.include('SameSite=Strict').and.include('Path=/api/auth/refresh-token')
+      pm.test('refresh cookie: HttpOnly, Secure, SameSite=Strict, Path=/api/auth', () => {
+        pm.expect(refresh).to.include('HttpOnly').and.include('Secure').and.include('SameSite=Strict').and.include('Path=/api/auth;')
       })
       pm.collectionVariables.set('accessToken', access.split(';')[0].slice('access_token='.length))
       pm.collectionVariables.set('refreshToken', refresh.split(';')[0].slice('refresh_token='.length))
