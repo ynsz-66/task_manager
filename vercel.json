@@ -6,16 +6,8 @@
       "framework": "vite",
       "rewrites": [
         {
-          "source": "/((?!api/).*)",
+          "source": "/(.*)",
           "destination": "/index.html"
-        }
-      ],
-      "bindings": [
-        {
-          "type": "service",
-          "service": "backend",
-          "format": "url",
-          "env": "API_URL"
         }
       ]
     },
@@ -39,6 +31,12 @@
     }
   },
   "rewrites": [
+    {
+      "source": "/api/(.*)",
+      "destination": {
+        "service": "backend"
+      }
+    },
     {
       "source": "/mcp",
       "destination": {
