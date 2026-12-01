@@ -1,5 +1,6 @@
 import express, { type ErrorRequestHandler } from 'express'
-import { requireToken } from './middleware/auth.ts'
+import { requireAuth } from './auth/requireAuth.ts'
+import { createAuthRouter } from './auth/router.ts'
 import { categoriesRouter } from './routes/categories.ts'
 import { statsRouter } from './routes/stats.ts'
 import { tasksRouter } from './routes/tasks.ts'
@@ -14,12 +15,14 @@ const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
   res.status(500).json({ error: 'internal error' })
 }
 
-// apiToken: every /api request must carry "Authorization: Bearer <apiToken>".
-export function createApp(apiToken: string) {
+// apiToken: machine access ("Authorization: Bearer <apiToken>", e.g. MCP). authSecret: signs the access cookies.
+export function createApp(apiToken: string, authSecret: string) {
   const app = express()
 
-  app.use('/api', requireToken(apiToken))
   app.use(express.json())
+  // Public: login, logout and refresh-token. Everything else under /api requires auth.
+  app.use('/api/auth', createAuthRouter(authSecret))
+  app.use('/api', requireAuth(apiToken, authSecret))
   app.use('/api/categories', categoriesRouter)
   app.use('/api/tasks', tasksRouter)
   app.use('/api/stats', statsRouter)

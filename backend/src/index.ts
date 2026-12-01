@@ -13,6 +13,7 @@ try {
 
 const uri = process.env.MONGODB_URI
 const apiToken = process.env.API_TOKEN
+const authSecret = process.env.AUTH_SECRET
 const port = Number(process.env.PORT ?? 3000)
 // Optional: without them the API works, only reminders are off (local dev).
 const { NTFY_URL: ntfyUrl, NTFY_TOPIC: ntfyTopic, NTFY_TOKEN: ntfyToken } = process.env
@@ -26,12 +27,17 @@ if (!apiToken) {
   process.exit(1)
 }
 
+if (!authSecret || authSecret.length < 32) {
+  console.error('AUTH_SECRET is not set or shorter than 32 characters (openssl rand -base64 32)')
+  process.exit(1)
+}
+
 await mongoose.connect(uri)
 console.log('connected to MongoDB')
 await setupCategories()
 await setupTasks()
 
-const app = createApp(apiToken)
+const app = createApp(apiToken, authSecret)
 export default app
 
 // On Vercel the function serves the exported app: no server to start, no timer (no reminders).
