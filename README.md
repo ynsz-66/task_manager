@@ -26,7 +26,7 @@ flowchart LR
 ```
 
 The website and the MCP server both go through the Express API; only the API talks to MongoDB.
-Every API request requires a Bearer token (`API_TOKEN`).
+The website requires logging in (single account, no sign-up); the MCP server authenticates with a Bearer token (`API_TOKEN`).
 
 ## Stack
 
@@ -65,7 +65,7 @@ task_manager/
 ├── backend/    # Express + Mongoose API
 ├── mcp/        # Python MCP server (uv)
 ├── postman/    # API and MCP test collections
-└── scripts/    # test-api.sh: runs the Postman collections
+└── scripts/    # account scripts (create-user, delete-user) and test-api.sh
 ```
 
 ## Running it locally
@@ -75,13 +75,15 @@ task_manager/
 - Node.js 24+
 - Python 3.12+ and [`uv`](https://docs.astral.sh/uv/)
 - MongoDB (local install, or Docker: `docker run -d -p 27017:27017 --name mongo mongo:8`)
+- [`mongosh`](https://www.mongodb.com/docs/mongodb-shell/install/) (account scripts)
 
 ### 0. Environment
 
-One `.env` at the repo root, read by the back end, the Vite proxy and the MCP server:
+One `.env` at the repo root, read by the back end, the account scripts and the MCP server:
 
 ```bash
-cp .env.example .env    # then set API_TOKEN
+cp .env.example .env    # then set MONGODB_URI, API_TOKEN and AUTH_SECRET
+openssl rand -base64 32 # a value for AUTH_SECRET (32+ characters)
 ```
 
 ### 1. Back end
@@ -103,9 +105,22 @@ npm install
 npm run dev    # http://localhost:5173
 ```
 
-The Vite dev server proxies `/api` to the back end and adds the token read from the root `.env`.
+The Vite dev server proxies `/api` to the back end.
 
-### 3. MCP server (optional)
+### 3. Create your account
+
+There is no sign-up page: create the account directly in the database (password prompted, 12+ characters):
+
+```bash
+scripts/create-user.sh admin
+```
+
+- **Forgot the password?** Run the same command again to set a new one, or delete the account with `scripts/delete-user.sh admin` and create it again.
+- 3 wrong passwords lock the account for 15 minutes; `create-user.sh` also unlocks it.
+- Session cookies are `Secure`: on `http://localhost`, use Chrome or Firefox (Safari rejects them).
+- On Vercel, run the scripts with `MONGODB_URI` pointing to the production database.
+
+### 4. MCP server (optional)
 
 ```bash
 cd mcp
@@ -123,7 +138,7 @@ claude mcp add --transport http tasks http://127.0.0.1:8000/mcp
 With the back end running:
 
 ```bash
-scripts/test-api.sh                  # Postman collections (API + MCP), needs the Postman CLI
+scripts/test-api.sh                  # Postman collections (API + MCP), needs the Postman CLI and mongosh
 npm --prefix frontend test           # Vitest
 npm --prefix backend run typecheck
 ```
