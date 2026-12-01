@@ -1,0 +1,17 @@
+$kind: http-request
+order: 7000
+method: POST
+url: '{{baseUrl}}/auth/logout'
+headers:
+  Cookie: 'refresh_token={{refreshToken}}'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('204', () => pm.response.to.have.status(204))
+      pm.test('both cookies cleared', () => {
+        const cookies = pm.response.headers.all().filter((h) => h.key.toLowerCase() === 'set-cookie').map((h) => h.value)
+        for (const name of ['access_token', 'refresh_token']) {
+          pm.expect(cookies.some((c) => c.startsWith(`${name}=;`) && c.includes('Expires=Thu, 01 Jan 1970'))).to.be.true
+        }
+      })

@@ -1,0 +1,22 @@
+$kind: http-request
+order: 5000
+method: POST
+url: '{{baseUrl}}/auth/refresh-token'
+headers:
+  Cookie: 'refresh_token={{refreshToken}}'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('200 with the username', () => {
+        pm.response.to.have.status(200)
+        pm.expect(pm.response.json()).to.eql({ username: pm.variables.get('authUsername') })
+      })
+      const cookies = pm.response.headers.all().filter((h) => h.key.toLowerCase() === 'set-cookie').map((h) => h.value.split(';')[0])
+      const value = (name) => (cookies.find((c) => c.startsWith(`${name}=`)) ?? '').slice(name.length + 1)
+      pm.test('new refresh token (rotation)', () => {
+        pm.expect(value('refresh_token')).to.not.be.empty.and.not.equal(pm.collectionVariables.get('refreshToken'))
+      })
+      pm.collectionVariables.set('oldRefreshToken', pm.collectionVariables.get('refreshToken'))
+      pm.collectionVariables.set('accessToken', value('access_token'))
+      pm.collectionVariables.set('refreshToken', value('refresh_token'))

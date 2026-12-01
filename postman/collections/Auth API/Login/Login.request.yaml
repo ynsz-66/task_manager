@@ -1,0 +1,27 @@
+$kind: http-request
+order: 5000
+method: POST
+url: '{{baseUrl}}/auth/login'
+body:
+  type: json
+  content: '{"username": "{{authUsername}}", "password": "{{authPassword}}"}'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('200 with the username', () => {
+        pm.response.to.have.status(200)
+        pm.expect(pm.response.json()).to.eql({ username: pm.variables.get('authUsername') })
+      })
+      const cookies = pm.response.headers.all().filter((h) => h.key.toLowerCase() === 'set-cookie').map((h) => h.value)
+      const find = (name) => cookies.find((c) => c.startsWith(`${name}=`)) ?? ''
+      const access = find('access_token')
+      const refresh = find('refresh_token')
+      pm.test('access cookie: HttpOnly, Secure, SameSite=Strict, Path=/api', () => {
+        pm.expect(access).to.include('HttpOnly').and.include('Secure').and.include('SameSite=Strict').and.include('Path=/api;')
+      })
+      pm.test('refresh cookie: HttpOnly, Secure, SameSite=Strict, Path=/api/auth/refresh-token', () => {
+        pm.expect(refresh).to.include('HttpOnly').and.include('Secure').and.include('SameSite=Strict').and.include('Path=/api/auth/refresh-token')
+      })
+      pm.collectionVariables.set('accessToken', access.split(';')[0].slice('access_token='.length))
+      pm.collectionVariables.set('refreshToken', refresh.split(';')[0].slice('refresh_token='.length))

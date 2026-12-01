@@ -1,0 +1,11 @@
+$kind: http-request
+order: 2000
+method: GET
+url: '{{baseUrl}}/categories'
+headers:
+  Cookie: 'access_token={{accessToken}}'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('200 with a valid access cookie', () => pm.response.to.have.status(200))

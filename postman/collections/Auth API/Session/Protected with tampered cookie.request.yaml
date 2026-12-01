@@ -1,0 +1,18 @@
+$kind: http-request
+order: 3000
+method: GET
+url: '{{baseUrl}}/categories'
+headers:
+  Cookie: 'access_token={{tamperedToken}}'
+scripts:
+  - type: beforeRequest
+    language: text/javascript
+    code: |-
+      // Forges a payload (other user, far expiry) and keeps the original signature.
+      const [, signature] = pm.collectionVariables.get('accessToken').split('.')
+      const forged = btoa(JSON.stringify({ sub: 'attacker', exp: 9999999999 })).replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_')
+      pm.variables.set('tamperedToken', `${forged}.${signature}`)
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('401 on a forged token', () => pm.response.to.have.status(401))

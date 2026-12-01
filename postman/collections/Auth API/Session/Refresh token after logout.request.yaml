@@ -1,0 +1,11 @@
+$kind: http-request
+order: 8000
+method: POST
+url: '{{baseUrl}}/auth/refresh-token'
+headers:
+  Cookie: 'refresh_token={{refreshToken}}'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('401: the session is deleted on logout', () => pm.response.to.have.status(401))

@@ -1,0 +1,14 @@
+$kind: http-request
+order: 2000
+method: POST
+url: '{{baseUrl}}/auth/login'
+body:
+  type: json
+  content: |-
+    {"username": "{{authUsername}}", "password": {"$ne": null}}
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('400: a Mongo operator is not a password', () => pm.response.to.have.status(400))
+      pm.test('no cookie set', () => pm.expect(pm.response.headers.has('Set-Cookie')).to.be.false)

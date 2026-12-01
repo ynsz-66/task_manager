@@ -1,0 +1,11 @@
+$kind: http-request
+order: 6000
+method: POST
+url: '{{baseUrl}}/auth/refresh-token'
+headers:
+  Cookie: 'refresh_token={{oldRefreshToken}}'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('401: a refresh token works only once', () => pm.response.to.have.status(401))

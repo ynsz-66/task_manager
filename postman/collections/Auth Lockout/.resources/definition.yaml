@@ -1,0 +1,10 @@
+$kind: collection
+name: Auth Lockout
+description: |-
+  Locks authUsername for 15 minutes: 3 wrong passwords, then the right one is refused.
+  scripts/test-api.sh runs it on its throwaway account, after Auth API (alphabetical order).
+variables:
+  - key: baseUrl
+    value: 'http://localhost:3000/api'
+auth:
+  type: noauth

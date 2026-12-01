@@ -1,0 +1,14 @@
+$kind: http-request
+order: 4000
+method: GET
+url: '{{baseUrl}}/categories'
+auth:
+  type: bearer
+  credentials:
+    - key: token
+      value: '{{apiToken}}'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('200: machine access (MCP) still works', () => pm.response.to.have.status(200))

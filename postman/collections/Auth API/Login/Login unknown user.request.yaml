@@ -1,0 +1,16 @@
+$kind: http-request
+order: 3000
+method: POST
+url: '{{baseUrl}}/auth/login'
+body:
+  type: json
+  content: '{"username": "unknown-user-postman", "password": "whatever-password"}'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('401 invalid credentials', () => {
+        pm.response.to.have.status(401)
+        pm.expect(pm.response.json()).to.eql({ error: 'invalid credentials' })
+      })
+      pm.test('anti brute force delay (~2 s)', () => pm.expect(pm.response.responseTime).to.be.at.least(1900))

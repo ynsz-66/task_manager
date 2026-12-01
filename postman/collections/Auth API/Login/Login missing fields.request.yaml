@@ -1,0 +1,12 @@
+$kind: http-request
+order: 1000
+method: POST
+url: '{{baseUrl}}/auth/login'
+body:
+  type: json
+  content: '{}'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('400 when username/password are missing', () => pm.response.to.have.status(400))
