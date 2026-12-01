@@ -11,6 +11,7 @@ import { Modal } from './components/Modal'
 import { ShortcutsHelp } from './components/ShortcutsHelp'
 import { StatsDialog } from './components/StatsDialog'
 import { UndoToast } from './components/UndoToast'
+import { logout } from './auth/session'
 import './App.css'
 
 function App() {
@@ -55,6 +56,9 @@ function App() {
             </button>
             <button type="button" className="ghost" onClick={toggleTheme}>
               {theme === 'dark' ? 'Light' : 'Dark'}
+            </button>
+            <button type="button" className="ghost" onClick={logout}>
+              Log out
             </button>
           </div>
         </div>

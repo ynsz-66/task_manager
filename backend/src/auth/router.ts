@@ -19,7 +19,7 @@ const dummyHash = hashPassword(randomBytes(16).toString('hex'))
 
 const baseCookie: CookieOptions = { httpOnly: true, secure: true, sameSite: 'strict' }
 const accessCookie: CookieOptions = { ...baseCookie, path: '/api' }
-const refreshCookie: CookieOptions = { ...baseCookie, path: '/api/auth/refresh-token' }
+const refreshCookie: CookieOptions = { ...baseCookie, path: '/api/auth' } // sent to /refresh-token and /logout (revocation), nowhere else
 
 /** Reads one cookie from the raw header (no cookie-parser dependency). */
 export function readCookie(req: Request, name: string): string | undefined {
