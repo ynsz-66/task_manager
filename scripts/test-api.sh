@@ -16,6 +16,12 @@ if [ -z "$TOKEN" ]; then
   exit 1
 fi
 
+# Optional: the MCP server is open when MCP_TOKEN is empty (its token tests are then skipped).
+MCP_TOKEN="${MCP_TOKEN:-}"
+if [ -z "$MCP_TOKEN" ] && [ -f "$ROOT/.env" ]; then
+  MCP_TOKEN="$(sed -n 's/^MCP_TOKEN=//p' "$ROOT/.env" | tail -n 1 | tr -d "\"'\r")"
+fi
+
 URI="${MONGODB_URI:-}"
 if [ -z "$URI" ] && [ -f "$ROOT/.env" ]; then
   URI="$(sed -n 's/^MONGODB_URI=//p' "$ROOT/.env" | tail -n 1 | tr -d "\"'\r")"
@@ -56,6 +62,7 @@ for dir in "$ROOT"/postman/collections/*/; do
       --env-var "apiToken=$TOKEN" \
       --env-var "baseUrl=$BASE_URL" \
       --env-var "mcpUrl=$MCP_URL" \
+      --env-var "mcpToken=$MCP_TOKEN" \
       --env-var "authUsername=$AUTH_USERNAME" \
       --env-var "authPassword=$AUTH_PASSWORD"; then
     passed+=("$name")

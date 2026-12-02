@@ -5,7 +5,7 @@ description: |-
   initialize, notifications/initialized, tools/list, then tools/call per tool.
   Setup and Cleanup hit the Express API directly (baseUrl + bearer apiToken) and remove every
   category/task created by the run. Run with:
-  postman collection run "postman/collections/MCP Server" --env-var "apiToken=..." [--env-var "mcpUrl=..."]
+  postman collection run "postman/collections/MCP Server" --env-var "apiToken=..." --env-var "mcpToken=..." [--env-var "mcpUrl=..."]
 variables:
   - key: baseUrl
     value: 'http://localhost:3000/api'
@@ -13,7 +13,7 @@ variables:
     value: 'http://127.0.0.1:8000/mcp'
   - key: mcpToken
     value: ''
-    description: Bearer token for the MCP endpoint (only enforced by Caddy in prod; empty locally)
+    description: Bearer MCP_TOKEN checked by the MCP server (RequireToken). Empty = server open, the token tests are skipped
   - key: unknownId
     value: '000000000000000000000000'
     description: Valid ObjectId that matches no document

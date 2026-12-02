@@ -1,0 +1,24 @@
+$kind: http-request
+order: 950
+method: POST
+url: '{{mcpUrl}}'
+auth:
+  type: bearer
+  credentials:
+    - key: token
+      value: wrong-token
+body:
+  type: json
+  content: |-
+    {
+      "jsonrpc": "2.0",
+      "id": 0,
+      "method": "tools/list"
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      // Without MCP_TOKEN the server is open: nothing to check.
+      const check = pm.variables.get('mcpToken') ? pm.test : pm.test.skip
+      check('401 with a wrong token', () => pm.response.to.have.status(401))

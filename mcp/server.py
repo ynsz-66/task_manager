@@ -15,10 +15,8 @@ if ON_VERCEL and MCP_TOKEN == "":
 
 mcp = FastMCP(
     "tasks_tools",
-    # 0.0.0.0 on Vercel: FastMCP's DNS-rebinding check would otherwise reject the Vercel domain.
     host="0.0.0.0" if ON_VERCEL else os.environ.get("MCP_HOST", "127.0.0.1"),
-    port=int(os.environ.get("MCP_PORT", 8000)),
-    # Serverless: no session kept between requests, plain JSON instead of SSE streams.
+    port=int(os.environ.get("MCP_PORT", 8000)) if os.environ.get("MCP_PORT") else 8000,
     stateless_http=ON_VERCEL,
     json_response=ON_VERCEL,
 )
@@ -164,4 +162,5 @@ app = RequireToken(mcp.streamable_http_app(), MCP_TOKEN) if MCP_TOKEN else mcp.s
 
 
 if __name__ == "__main__":
-    mcp.run(transport="streamable-http")
+    import uvicorn
+    uvicorn.run(app, host=mcp.settings.host, port=mcp.settings.port)
