@@ -200,7 +200,7 @@ uv run server.py    # http://127.0.0.1:8000/mcp
 Connect Claude Code to it:
 
 ```bash
-claude mcp add --transport http tasks http://127.0.0.1:8000/mcp
+claude mcp add --transport http tasks http://127.0.0.1:8000/mcp --header "Authorization: Bearer <MCP_TOKEN>"
 ```
 
 ## Tests
