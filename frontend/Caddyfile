@@ -1,7 +1,11 @@
-# Plain HTTP inside the compose network: no automatic HTTPS.
 :80 {
 	handle /api/* {
 		reverse_proxy api:3000
+	}
+
+	@mcp path /mcp /mcp/*
+	handle @mcp {
+		reverse_proxy mcp:8000
 	}
 
 	handle {

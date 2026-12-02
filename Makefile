@@ -1,7 +1,6 @@
-.PHONY: up down restart logs ps dev dev-down test-api
+.PHONY: up down restart logs ps dev dev-down
 
 up: .env
-	@docker network inspect task-manager >/dev/null 2>&1 || docker network create task-manager
 	docker compose up -d --build
 
 down:
@@ -22,7 +21,8 @@ MONGO_DEV := task-manager-mongo-dev
 
 dev: .env
 	@docker start $(MONGO_DEV) >/dev/null 2>&1 || docker run -d --name $(MONGO_DEV) -p 27017:27017 mongo:8 >/dev/null
-	@echo "Mongo :27017 | API :3000 | Vite :5173  (Ctrl+C to stop everything)"
+	@docker compose up -d ntfy
+	@echo "Mongo :27017 | ntfy :8080 | API :3000 | Vite :5173  (Ctrl+C to stop everything)"
 	@trap 'kill 0' INT TERM; \
 	(cd backend && npm run dev) & \
 	(cd frontend && npm run dev) & \
@@ -31,4 +31,5 @@ dev: .env
 
 dev-down:
 	docker rm -f $(MONGO_DEV)
+	docker compose rm -sf ntfy
 
