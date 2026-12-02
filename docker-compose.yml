@@ -72,8 +72,6 @@ services:
   frontend:
     build: ./frontend
     restart: unless-stopped
-    environment:
-      MCP_TOKEN: ${MCP_TOKEN:?MCP_TOKEN missing, see .env.example}
     ports:
       - "80:80"
     depends_on:
