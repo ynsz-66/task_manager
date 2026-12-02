@@ -150,9 +150,10 @@ export function Dashboard({ tasks, categories, onSelectTask }: DashboardProps) {
   const [stats, setStats] = useState<Stats | null>(null)
   const [failed, setFailed] = useState(false)
   const [year, setYear] = useState(false)
+  const [attempt, setAttempt] = useState(0)
   const doneCount = tasks.filter((t) => t.done).length
 
-  // Reloaded when a task is ticked or unticked: the heatmap counts done tasks.
+  // Reloaded when a task is ticked or unticked (the heatmap counts done tasks), or on Retry.
   useEffect(() => {
     const tz = Intl.DateTimeFormat().resolvedOptions().timeZone
     let current = true
@@ -168,7 +169,7 @@ export function Dashboard({ tasks, categories, onSelectTask }: DashboardProps) {
     return () => {
       current = false
     }
-  }, [doneCount])
+  }, [doneCount, attempt])
 
   // Open tasks overdue or due within 7 days, soonest first, grouped Overdue / Today / This week.
   const now = new Date()
@@ -235,7 +236,12 @@ export function Dashboard({ tasks, categories, onSelectTask }: DashboardProps) {
           </button>
         </div>
         {failed ? (
-          <p className="dash-empty">The stats couldn’t be loaded. Try again.</p>
+          <p className="dash-empty">
+            The stats couldn’t be loaded.{' '}
+            <button type="button" className="link" onClick={() => setAttempt(attempt + 1)}>
+              Retry
+            </button>
+          </p>
         ) : !stats ? (
           <p className="dash-empty" aria-busy="true">
             Loading…

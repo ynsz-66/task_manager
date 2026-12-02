@@ -12,12 +12,12 @@
   --warning: #b25000;
   --shadow: rgba(0, 0, 0, 0.12);
   --scrim: rgba(0, 0, 0, 0.25);
-  /* Category dots: Apple system colors, gray for Other. */
+  /* Category dots: Apple system colors (no red: it means overdue), gray for Other. */
   --cat-0: #5856d6;
   --cat-1: #0071e3;
   --cat-2: #248a3d;
   --cat-3: #c45f00;
-  --cat-4: #d70015;
+  --cat-4: #c2185b;
   --cat-other: #8e8e93;
   /* Translucent material for floating chrome (header, toast, dialogs). */
   --material: rgba(242, 242, 247, 0.72);
@@ -60,7 +60,7 @@
   --cat-1: #0a84ff;
   --cat-2: #30d158;
   --cat-3: #ff9f0a;
-  --cat-4: #ff453a;
+  --cat-4: #ff375f;
   --cat-other: #98989d;
   --material: rgba(0, 0, 0, 0.72);
   color-scheme: dark;

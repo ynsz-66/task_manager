@@ -1336,7 +1336,7 @@ button.danger {
 }
 
 /* Light text button: switches the activity between 18 weeks and the year. */
-.dash-head .link {
+.dash-card .link {
   min-height: 2rem;
   padding: 0 0.625rem;
   border: 0;
@@ -1347,7 +1347,7 @@ button.danger {
   cursor: pointer;
 }
 
-.dash-head .link:hover {
+.dash-card .link:hover {
   background: var(--fill);
 }
 
@@ -1460,7 +1460,7 @@ button.danger {
   color: var(--muted);
 }
 
-/* Activity heatmap: fixed-size cells, scrolls sideways when the dialog is narrower. */
+/* Activity heatmap: fixed-size cells, scrolls sideways when the card is narrower. */
 .heatmap-scroll {
   overflow-x: auto;
   scrollbar-width: thin;
@@ -1472,7 +1472,7 @@ button.danger {
   max-width: none;
 }
 
-/* Weekly bars: stretched to the dialog width, fixed height. */
+/* Weekly bars: stretched to the card width, fixed height. */
 .stats-chart:not(.heatmap) svg {
   height: 6rem;
 }

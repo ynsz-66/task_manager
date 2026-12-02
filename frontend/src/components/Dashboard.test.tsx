@@ -90,5 +90,8 @@ describe('Dashboard', () => {
     render(<Dashboard tasks={[task('late', { dueDate: inHours(-2) })]} categories={categories} onSelectTask={vi.fn()} />)
     expect(await screen.findByText(/couldn’t be loaded/)).toBeTruthy()
     expect(screen.getByText('late')).toBeTruthy()
+    storage.getStats.mockResolvedValue(noStats)
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+    expect(await screen.findByRole('img', { name: 'No task done in 18 weeks' })).toBeTruthy()
   })
 })
