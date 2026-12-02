@@ -9,20 +9,19 @@ import { Board } from './components/Board'
 import { ConfirmDialog } from './components/ConfirmDialog'
 import { Modal } from './components/Modal'
 import { ShortcutsHelp } from './components/ShortcutsHelp'
-import { StatsDialog } from './components/StatsDialog'
+import { Dashboard } from './components/Dashboard'
 import { UndoToast } from './components/UndoToast'
 import { logout } from './auth/session'
 import './App.css'
 
 function App() {
-  const { theme, toggleTheme } = usePreferences()
+  const { theme, toggleTheme, showDashboard, toggleDashboard } = usePreferences()
   const board = useBoard()
   const { tasks, categories, error } = board
   const [categoryToDelete, setCategoryToDelete] = useState<Category | null>(null)
   const [confirmClearDone, setConfirmClearDone] = useState(false)
   const [categoryToClear, setCategoryToClear] = useState<Category | null>(null)
   const [showHelp, setShowHelp] = useState(false)
-  const [showStats, setShowStats] = useState(false)
   const headerRef = useRef<HTMLElement>(null)
   const categoryInputRef = useRef<HTMLInputElement>(null)
   const selectTaskRef = useRef<((id: string) => void) | null>(null)
@@ -48,7 +47,7 @@ function App() {
         <div className="top-row">
           <h1>Tasks</h1>
           <div className="prefs">
-            <button type="button" className="ghost" onClick={() => setShowStats(true)}>
+            <button type="button" className="ghost" onClick={toggleDashboard} aria-pressed={showDashboard}>
               Dashboard
             </button>
             <button type="button" className="ghost" onClick={() => setShowHelp(true)} aria-label="Keyboard shortcuts">
@@ -65,13 +64,25 @@ function App() {
         <AddForms onAddCategory={board.addCategory} inputRef={categoryInputRef} />
       </header>
 
+      {showDashboard && (
+        <Dashboard
+          tasks={tasks}
+          categories={categories}
+          onSelectTask={(id) => {
+            // The jump scrolls, which would bring the header back over the task: hidden like after a board key.
+            hideHeaderRef.current?.()
+            selectTaskRef.current?.(id)
+          }}
+        />
+      )}
+
       <Board
         board={board}
         onRequestDeleteCategory={requestDeleteCategory}
         onRequestClearDone={() => setConfirmClearDone(true)}
         onRequestClearCategory={(id) => setCategoryToClear(categories.find((c) => c.id === id) ?? null)}
         onRequestHelp={() => setShowHelp(true)}
-        onRequestStats={() => setShowStats(true)}
+        onRequestStats={toggleDashboard}
         // The header reveals itself while its field has the focus (.top:focus-within).
         onRequestNewCategory={() => categoryInputRef.current?.focus()}
         onToggleTheme={toggleTheme}
@@ -101,20 +112,6 @@ function App() {
       )}
 
       {showHelp && <ShortcutsHelp onClose={() => setShowHelp(false)} />}
-
-      {showStats && (
-        <StatsDialog
-          tasks={tasks}
-          categories={categories}
-          onClose={() => setShowStats(false)}
-          onSelectTask={(id) => {
-            setShowStats(false)
-            // The jump scrolls up, which would bring the header back over the task: hidden like after a board key.
-            hideHeaderRef.current?.()
-            selectTaskRef.current?.(id)
-          }}
-        />
-      )}
 
       {error && (
         <Modal key={error} title="Oops" onClose={board.clearError}>

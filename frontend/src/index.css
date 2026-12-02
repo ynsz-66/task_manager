@@ -12,6 +12,13 @@
   --warning: #b25000;
   --shadow: rgba(0, 0, 0, 0.12);
   --scrim: rgba(0, 0, 0, 0.25);
+  /* Category dots: Apple system colors, gray for Other. */
+  --cat-0: #5856d6;
+  --cat-1: #0071e3;
+  --cat-2: #248a3d;
+  --cat-3: #c45f00;
+  --cat-4: #d70015;
+  --cat-other: #8e8e93;
   /* Translucent material for floating chrome (header, toast, dialogs). */
   --material: rgba(242, 242, 247, 0.72);
   --check-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.5l2.6 2.6L12 5.5' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
@@ -49,6 +56,12 @@
   --warning: #ff9f0a;
   --shadow: rgba(0, 0, 0, 0.6);
   --scrim: rgba(0, 0, 0, 0.5);
+  --cat-0: #7d7aff;
+  --cat-1: #0a84ff;
+  --cat-2: #30d158;
+  --cat-3: #ff9f0a;
+  --cat-4: #ff453a;
+  --cat-other: #98989d;
   --material: rgba(0, 0, 0, 0.72);
   color-scheme: dark;
 }

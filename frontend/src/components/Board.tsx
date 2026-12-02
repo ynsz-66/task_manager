@@ -23,6 +23,7 @@ import { navColumns, outdentGap, shiftGap, siblingsOf, type PaletteItem, type Se
 import { AddTaskForm } from './AddTaskForm'
 import { Column } from './Column'
 import { CommandPalette } from './CommandPalette'
+import { categoryColor } from '../categoryColor'
 import { RenameField } from './RenameField'
 import { TaskGap, TaskItem } from './TaskItem'
 
@@ -205,7 +206,7 @@ export function Board({ board, onRequestDeleteCategory, onRequestClearDone, onRe
     items.push(
       { id: 'new-category', label: 'New category', keys: 'c', run: onRequestNewCategory },
       { id: 'theme', label: 'Toggle the theme', run: onToggleTheme },
-      { id: 'stats', label: 'Dashboard', keys: 's', run: onRequestStats },
+      { id: 'stats', label: 'Show/hide dashboard', keys: 's', run: onRequestStats },
       { id: 'help', label: 'Keyboard shortcuts', keys: '?', run: onRequestHelp },
       ...columns.map((c) => ({ id: `col-${c.id}`, label: 'Go to category', detail: c.name, run: () => selectColumn(c.id) })),
       ...sorted.map((t) => ({ id: `task-${t.id}`, label: 'Go to task', detail: t.title, run: () => selectTask(t.id) })),
@@ -291,7 +292,10 @@ export function Board({ board, onRequestDeleteCategory, onRequestClearDone, onRe
                     onClose={() => setRenamingId(null)}
                   />
                 ) : (
-                  <h2 onDoubleClick={column.movable ? () => setRenamingId(column.id) : undefined}>{column.name}</h2>
+                  <h2 onDoubleClick={column.movable ? () => setRenamingId(column.id) : undefined}>
+                    {!column.isDone && <span className="cat-dot" style={{ background: categoryColor(column) }} aria-hidden="true" />}
+                    {column.name}
+                  </h2>
                 )}
                 <div className="col-head-end">
                   {/* The key changes with the count: the counter remounts and replays its bounce. */}
@@ -341,6 +345,7 @@ export function Board({ board, onRequestDeleteCategory, onRequestClearDone, onRe
                     </button>
                   )}
                 </div>
+                {!column.isDone && <Progress tasks={tasks.filter((t) => t.category === column.id)} />}
               </>
             }
           >
@@ -385,5 +390,17 @@ export function Board({ board, onRequestDeleteCategory, onRequestClearDone, onRe
         )}
       </DragOverlay>
     </DndContext>
+  )
+}
+
+/** Thin bar under a category's header: its done share, subtasks included. */
+function Progress({ tasks }: { tasks: Task[] }) {
+  if (tasks.length === 0) return null
+  const done = tasks.filter((t) => t.done).length
+  const label = `${done} of ${tasks.length} done`
+  return (
+    <div className="col-progress" role="img" aria-label={label} title={label}>
+      <div style={{ width: `${(done / tasks.length) * 100}%` }} />
+    </div>
   )
 }

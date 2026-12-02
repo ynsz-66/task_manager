@@ -298,6 +298,14 @@ describe('Board keyboard: commands', () => {
     expect(callbacks.onRequestHelp).toHaveBeenCalledTimes(1)
     expect(callbacks.onRequestStats).toHaveBeenCalledTimes(1)
   })
+
+  it('shows the done share of each category under its header, subtasks included', () => {
+    renderBoard()
+    // A: one, sub one, sub two, two, finished.
+    expect(screen.getByRole('img', { name: '1 of 5 done' })).toBeTruthy()
+    expect(screen.getAllByRole('img', { name: '0 of 1 done' })).toHaveLength(2) // B and Other; C (empty) has none
+    expect(screen.getAllByRole('img', { name: /done$/ })).toHaveLength(3)
+  })
 })
 
 describe('Board keyboard: moves', () => {

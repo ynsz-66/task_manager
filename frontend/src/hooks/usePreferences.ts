@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
-import { loadTheme, saveTheme, type Theme } from '../services/localStorage'
+import { loadDashboard, loadTheme, saveDashboard, saveTheme, type Theme } from '../services/localStorage'
 
 export function usePreferences() {
   const [theme, setTheme] = useState<Theme>(loadTheme)
+  const [showDashboard, setShowDashboard] = useState(loadDashboard)
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme
@@ -14,5 +15,10 @@ export function usePreferences() {
     setTheme(next)
   }
 
-  return { theme, toggleTheme }
+  function toggleDashboard() {
+    saveDashboard(!showDashboard)
+    setShowDashboard(!showDashboard)
+  }
+
+  return { theme, toggleTheme, showDashboard, toggleDashboard }
 }

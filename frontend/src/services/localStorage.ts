@@ -13,3 +13,22 @@ export function saveTheme(theme: Theme) {
     // Storage unavailable: the theme stays valid for the session.
   }
 }
+
+const DASHBOARD_KEY = 'dashboard'
+
+/** Dashboard strip visibility; shown unless the user hid it. */
+export function loadDashboard(): boolean {
+  try {
+    return localStorage.getItem(DASHBOARD_KEY) !== 'hidden'
+  } catch {
+    return true
+  }
+}
+
+export function saveDashboard(shown: boolean) {
+  try {
+    localStorage.setItem(DASHBOARD_KEY, shown ? 'shown' : 'hidden')
+  } catch {
+    // Storage unavailable: the choice stays valid for the session.
+  }
+}
