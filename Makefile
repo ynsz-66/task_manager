@@ -1,7 +1,7 @@
 .PHONY: up down restart logs ps dev dev-down test-api
 
 up: .env
-	@docker network inspect proxy >/dev/null 2>&1 || docker network create proxy
+	@docker network inspect task-manager >/dev/null 2>&1 || docker network create task-manager
 	docker compose up -d --build
 
 down:

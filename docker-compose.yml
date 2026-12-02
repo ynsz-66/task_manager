@@ -9,6 +9,8 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+    networks:
+      - task-manager
 
   api:
     build: ./backend
@@ -17,6 +19,7 @@ services:
       # Compose host names, not the localhost values of the shared .env.
       MONGODB_URI: mongodb://mongo:27017/task_manager
       API_TOKEN: ${API_TOKEN:?API_TOKEN missing, see .env.example}
+      AUTH_SECRET: ${AUTH_SECRET:?AUTH_SECRET missing, see .env.example}
       PORT: 3000
       # Optional: reminders are off without NTFY_URL (ntfy root URL) and NTFY_TOPIC.
       NTFY_URL: ${NTFY_URL:-}
@@ -26,8 +29,7 @@ services:
       mongo:
         condition: service_healthy
     networks:
-      - default
-      - proxy
+      - task-manager
 
   mcp:
     build: ./mcp
@@ -35,14 +37,27 @@ services:
     environment:
       API_URL: http://api:3000
       API_TOKEN: ${API_TOKEN:?API_TOKEN missing, see .env.example}
-      MCP_TOKEN: ${MCP_TOKEN:-}
+      MCP_TOKEN: ${MCP_TOKEN:?MCP_TOKEN missing, see .env.example}
+    # Local AI clients only: bound to the host loopback.
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      - api
+    # Needed to resolve the "api" host.
     networks:
-      - default
-      - proxy
+      - task-manager
+
+  frontend:
+    build: ./frontend
+    restart: unless-stopped
+    depends_on:
+      - api
+    networks:
+      - task-manager
 
 networks:
-  proxy:
-    external: true
+  task-manager:
+    name: task-manager
 
 volumes:
   mongo-data:
