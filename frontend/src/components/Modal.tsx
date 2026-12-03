@@ -1,4 +1,5 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
+import { useModalDialog } from '../hooks/useModalDialog'
 
 interface ModalProps {
   title: string
@@ -8,11 +9,7 @@ interface ModalProps {
 
 // Info pop-up (native <dialog>, ConfirmDialog styles): Escape, backdrop click or OK close it.
 export function Modal({ title, children, onClose }: ModalProps) {
-  const ref = useRef<HTMLDialogElement>(null)
-
-  useEffect(() => {
-    ref.current?.showModal()
-  }, [])
+  const ref = useModalDialog()
 
   return (
     <dialog

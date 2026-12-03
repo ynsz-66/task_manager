@@ -10,10 +10,16 @@ interface AddTaskFormProps {
 /** A column's inline add field: stays open after Enter to add tasks in a row. */
 export function AddTaskForm({ categoryName, onAdd, onClose }: AddTaskFormProps) {
   const [title, setTitle] = useState('')
+  const [pending, setPending] = useState(false)
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault()
-    if (await onAdd(title.trim())) setTitle('')
+    // A second Enter before the API answers would add the task twice.
+    if (pending) return
+    setPending(true)
+    const added = await onAdd(title.trim())
+    setPending(false)
+    if (added) setTitle('')
   }
 
   return (

@@ -30,7 +30,16 @@ export function EditForm({ task, onSave, onCancel }: EditFormProps) {
   }
 
   return (
-    <form className="edit" onSubmit={handleSubmit}>
+    <form
+      className="edit"
+      onSubmit={handleSubmit}
+      onKeyDown={(e) => {
+        if (e.key !== 'Escape') return
+        // Keeps the board from also clearing the selection (Escape on a button).
+        e.preventDefault()
+        onCancel()
+      }}
+    >
       <textarea
         rows={1}
         value={title}

@@ -31,6 +31,14 @@ describe('EditForm', () => {
     expect(onSave).toHaveBeenCalledWith({ title: 'New', dueDate: null })
   })
 
+  it('cancels with Escape from any field', () => {
+    const { onSave, onCancel } = setup()
+    fireEvent.keyDown(screen.getByLabelText('Edit the task'), { key: 'Escape' })
+    fireEvent.keyDown(screen.getByLabelText('Due date'), { key: 'Escape' })
+    expect(onCancel).toHaveBeenCalledTimes(2)
+    expect(onSave).not.toHaveBeenCalled()
+  })
+
   it('cancels when nothing changed', () => {
     const { onSave, onCancel, save } = setup({ dueDate: due })
     save()

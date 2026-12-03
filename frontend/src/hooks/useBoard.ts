@@ -126,7 +126,7 @@ export function useBoard() {
       await taskStorage.clearDone()
       // A checked subtask stays under its not-done parent.
       setTasks((prev) => {
-        const ids = subtreeIds(prev, (t) => t.done && !t.parent)
+        const ids = clearedDoneIds(prev)
         return prev.filter((t) => !ids.has(t.id))
       })
       setError(null)
@@ -141,7 +141,7 @@ export function useBoard() {
     try {
       await taskStorage.clearCategory(id)
       setTasks((prev) => {
-        const ids = subtreeIds(prev, (t) => !t.done && !t.parent && t.category === id)
+        const ids = clearedCategoryIds(prev, id)
         return prev.filter((t) => !ids.has(t.id))
       })
       setError(null)
@@ -226,7 +226,7 @@ export function useBoard() {
     setTasks((prev) => prev.map((t) => (t.id === task.id ? { ...t, ...changes } : subtree.has(t.id) ? { ...t, ...cascade } : t)))
     try {
       const updated = await taskStorage.update(task.id, changes)
-      setTasks((prev) => prev.map((t) => (t.id === updated.id ? updated : t)))
+      setTasks((prev) => replaceMoved(prev, task, updated))
       setError(null)
     } catch {
       setTasks((prev) => prev.map((t) => before.get(t.id) ?? t))
@@ -249,7 +249,7 @@ export function useBoard() {
     setTasks((prev) => prev.map((t) => (t.id === task.id ? { ...t, ...cascade, parent: parentId } : subtree.has(t.id) ? { ...t, ...cascade } : t)))
     try {
       const updated = await taskStorage.update(task.id, { parent: parentId })
-      setTasks((prev) => prev.map((t) => (t.id === updated.id ? updated : t)))
+      setTasks((prev) => replaceMoved(prev, task, updated))
       setError(null)
     } catch {
       setTasks((prev) => prev.map((t) => before.get(t.id) ?? t))
@@ -267,9 +267,7 @@ export function useBoard() {
 
     // The target list, in display order. Root lists also hold their done tasks (hidden in the Done column):
     // the backend counts them too.
-    const list = tasks
-      .filter((t) => t.parent === gap.parent && (gap.parent !== null || t.category === gap.category))
-      .toSorted((a, b) => a.position - b.position)
+    const list = listOf(tasks, gap)
     const from = list.findIndex((t) => t.id === taskId)
     // Already shown in this list (a done root shows in Done, not here: moving it still unchecks it).
     const alreadyHere = from !== -1 && !(gap.parent === null && task.done)
@@ -355,6 +353,31 @@ function insertTasks(list: Task[], removed: Removed[]) {
     (acc, { task, index }) => (acc.some((t) => t.id === task.id) ? acc : acc.toSpliced(Math.min(index, acc.length), 0, task)),
     list,
   )
+}
+
+/** The tasks next to each other under `parent`, or at the root of `category`, in display order. */
+function listOf(tasks: Task[], { parent, category }: Pick<Task, 'parent' | 'category'>) {
+  return tasks
+    .filter((t) => t.parent === parent && (parent !== null || t.category === category))
+    .toSorted((a, b) => a.position - b.position)
+}
+
+/** Puts the API's version of a moved task in the list. Changing list renumbers its new siblings 0..n-1, like the backend. */
+function replaceMoved(tasks: Task[], before: Task, updated: Task) {
+  const changedList = before.parent !== updated.parent || before.category !== updated.category
+  const siblings = changedList ? listOf(tasks, updated).filter((t) => t.id !== updated.id) : []
+  const positions = new Map(siblings.map((t, i) => [t.id, i]))
+  return tasks.map((t) => (t.id === updated.id ? updated : { ...t, position: positions.get(t.id) ?? t.position }))
+}
+
+/** Ids deleted by clearDone: the done roots and all their subtasks. */
+export function clearedDoneIds(tasks: Task[]) {
+  return subtreeIds(tasks, (t) => t.done && !t.parent)
+}
+
+/** Ids deleted by clearCategory: the category's not-done roots and all their subtasks. */
+export function clearedCategoryIds(tasks: Task[], id: string) {
+  return subtreeIds(tasks, (t) => !t.done && !t.parent && t.category === id)
 }
 
 /** Ids of the tasks matching `isRoot` and of all their subtasks, at any depth. */

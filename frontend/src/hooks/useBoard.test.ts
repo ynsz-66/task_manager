@@ -2,7 +2,7 @@ import { act, renderHook, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Category, Task } from '../types'
 import { DONE_COLUMN_ID, LEAVE_DURATION_MS, UNDO_DELAY_MS } from '../constants'
-import { useBoard } from './useBoard'
+import { clearedCategoryIds, clearedDoneIds, useBoard } from './useBoard'
 
 const storage = vi.hoisted(() => ({
   getAll: vi.fn(),
@@ -312,6 +312,17 @@ describe('moveTask', () => {
     expect(result.current.error).toMatch(/moved/)
   })
 
+  it('lands last in the new column, even when deletions left holes in its positions', async () => {
+    const b: Task[] = [3, 4].map((position) => ({ id: `b${position}`, title: 'b', category: 'b', done: false, parent: null, position }))
+    storage.getAll.mockResolvedValue([tasks[0], ...b])
+    const { result } = renderHook(() => useBoard())
+    await waitFor(() => expect(result.current.tasks).toHaveLength(3))
+    // The backend renumbered b3 and b4 to 0 and 1.
+    storage.update.mockResolvedValue({ ...tasks[0], category: 'b', position: 2 })
+    await act(() => result.current.moveTask('t1', 'b'))
+    expect(ids(result.current.tasks.toSorted((x, y) => x.position - y.position))).toEqual(['b3', 'b4', 't1'])
+  })
+
   it('does nothing when dropped on its own column or for an unknown task', async () => {
     const result = await renderBoard()
     await act(() => result.current.moveTask('t1', 'a'))
@@ -371,6 +382,12 @@ describe('subtasks', () => {
     storage.clearCategory.mockResolvedValue(4)
     await act(() => result.current.clearCategory('a'))
     expect(ids(result.current.tasks)).toEqual(['t2'])
+  })
+
+  it('counts for the confirm dialogs what the clear actions delete', () => {
+    const unchecked: Task = { id: 's4', title: 'unchecked sub', category: 'b', done: false, parent: 't2', position: 0 }
+    expect([...clearedDoneIds([...tree, unchecked])]).toEqual(['t2', 's4'])
+    expect([...clearedCategoryIds([...tree, unchecked], 'a')]).toEqual(['t1', 's1', 's2', 's3'])
   })
 
   it('checking a task checks its whole subtree; unchecking leaves the subtasks', async () => {

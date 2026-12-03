@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useModalDialog } from '../hooks/useModalDialog'
 
 const SHORTCUTS: [keys: string[], action: string][] = [
   [['h', 'l'], 'Previous / next column'],
@@ -22,11 +22,7 @@ const SHORTCUTS: [keys: string[], action: string][] = [
 
 // Keyboard shortcuts pop-up (native <dialog>, same pattern and styles as Modal).
 export function ShortcutsHelp({ onClose }: { onClose: () => void }) {
-  const ref = useRef<HTMLDialogElement>(null)
-
-  useEffect(() => {
-    ref.current?.showModal()
-  }, [])
+  const ref = useModalDialog()
 
   return (
     <dialog

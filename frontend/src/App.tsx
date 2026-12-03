@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import type { Category } from './types'
 import { DEFAULT_CATEGORY_NAME } from './constants'
-import { useBoard } from './hooks/useBoard'
+import { clearedCategoryIds, clearedDoneIds, useBoard } from './hooks/useBoard'
 import { useHideOnScroll } from './hooks/useHideOnScroll'
 import { usePreferences } from './hooks/usePreferences'
 import { AddForms } from './components/AddForms'
@@ -36,8 +36,8 @@ function App() {
     else board.deleteCategory(id)
   }
 
-  const doneCount = tasks.filter((t) => t.done).length
-  const clearCount = categoryToClear ? tasks.filter((t) => t.category === categoryToClear.id && !t.done).length : 0
+  const doneCount = clearedDoneIds(tasks).size
+  const clearCount = categoryToClear ? clearedCategoryIds(tasks, categoryToClear.id).size : 0
   const categoryTaskCount = categoryToDelete ? tasks.filter((t) => t.category === categoryToDelete.id).length : 0
 
   return (
@@ -121,7 +121,7 @@ function App() {
 
       {confirmClearDone && (
         <ConfirmDialog
-          title={doneCount === 1 ? 'Delete the done task?' : `Delete the ${doneCount} done tasks?`}
+          title={doneCount === 1 ? 'Delete the task in Done?' : `Delete the ${doneCount} tasks in Done?`}
           confirmLabel="Delete all"
           onConfirm={() => {
             board.clearDone()
@@ -129,13 +129,13 @@ function App() {
           }}
           onCancel={() => setConfirmClearDone(false)}
         >
-          They will be permanently deleted.
+          Subtasks are deleted too, even unchecked ones. This can’t be undone.
         </ConfirmDialog>
       )}
 
       {categoryToClear && (
         <ConfirmDialog
-          title={`Delete the ${clearCount} tasks in “${categoryToClear.name}”?`}
+          title={`Delete the ${clearCount === 1 ? 'task' : `${clearCount} tasks`} in “${categoryToClear.name}”?`}
           confirmLabel="Delete all"
           onConfirm={() => {
             board.clearCategory(categoryToClear.id)
@@ -143,7 +143,7 @@ function App() {
           }}
           onCancel={() => setCategoryToClear(null)}
         >
-          They will be permanently deleted. Done tasks are kept.
+          Subtasks are deleted too, even checked ones. Tasks in the Done column are kept. This can’t be undone.
         </ConfirmDialog>
       )}
     </>

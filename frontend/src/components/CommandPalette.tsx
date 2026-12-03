@@ -1,18 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
+import { useModalDialog } from '../hooks/useModalDialog'
 import { filterItems, type PaletteItem } from '../keyboardNav'
 
 // Cmd/Ctrl+K palette (native <dialog>, ConfirmDialog styles): type to filter, ↑ ↓ to pick, Enter to run.
 export function CommandPalette({ items, onClose }: { items: PaletteItem[]; onClose: () => void }) {
-  const ref = useRef<HTMLDialogElement>(null)
+  const ref = useModalDialog()
   const listRef = useRef<HTMLUListElement>(null)
   const [query, setQuery] = useState('')
   const [active, setActive] = useState(0)
   const shown = filterItems(items, query)
   const current = Math.min(active, shown.length - 1)
-
-  useEffect(() => {
-    ref.current?.showModal()
-  }, [])
 
   useEffect(() => {
     listRef.current?.children[current]?.scrollIntoView?.({ block: 'nearest' })
