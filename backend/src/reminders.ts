@@ -1,14 +1,13 @@
 import { TaskModel } from './models/task.ts'
 
-export type NtfyConfig = { url: string; topic: string; token?: string }
+type NtfyConfig = { url: string; topic: string; token?: string }
 
 const TICK_MS = 60_000
 
 /** Sends one ntfy notification per not-done task whose due date is reached, then marks it notified. */
-export async function sendDueReminders({ url, topic, token }: NtfyConfig, now = new Date()) {
+async function sendDueReminders({ url, topic, token }: NtfyConfig, now = new Date()) {
   const due = await TaskModel.find({ done: false, notifiedAt: null, dueDate: { $lte: now } })
     .populate<{ category: { name: string } | null }>('category', 'name')
-  let sent = 0
   for (const task of due) {
     // JSON publishing (POST to the root URL): headers can't carry UTF-8 titles.
     const response = await fetch(url, {
@@ -23,9 +22,7 @@ export async function sendDueReminders({ url, topic, token }: NtfyConfig, now = 
     }
     // Same dueDate only: if it was changed meanwhile, the new one still gets its reminder.
     await TaskModel.updateOne({ _id: task._id, dueDate: task.dueDate }, { notifiedAt: now })
-    sent++
   }
-  return sent
 }
 
 /** Checks every minute; a failed send is retried on the next tick. */

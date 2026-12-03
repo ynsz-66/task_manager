@@ -35,6 +35,14 @@ def get_categories() -> list[dict[str, Any]]:
     raise_for_api_error(response)
     return response.json()
 
+
+def category_id_by_name(name: str) -> str:
+    category_id = next((c["id"] for c in get_categories() if c["name"] == name), None)
+    if category_id is None:
+        raise ValueError(f"Category '{name}' not found.")
+    return category_id
+
+
 def update_category(
     category_id: str,
     name: str | None = None,
@@ -64,13 +72,7 @@ def create_task(
         response = http.post("/tasks", json={"title": title, "parent": parent_id, **due})
         raise_for_api_error(response)
         return response.json()
-    res = http.get("/categories")
-    raise_for_api_error(res)
-    categories = res.json()
-    id = next((c["id"] for c in categories if c["name"] == category), None)
-    if id is None:
-        raise ValueError(f"Category '{category}' not found.")
-    response = http.post("/tasks", json={"title": title, "category": id, **due})
+    response = http.post("/tasks", json={"title": title, "category": category_id_by_name(category), **due})
     raise_for_api_error(response)
     return response.json()
 
@@ -88,12 +90,7 @@ def update_task(
     category_id = None
     # Under a parent, the backend ignores the category.
     if category is not None and parent_id is None:
-        res = http.get("/categories")
-        raise_for_api_error(res)
-        categories = res.json()
-        category_id = next((c["id"] for c in categories if c["name"] == category), None)
-        if category_id is None:
-            raise ValueError(f"Category '{category}' not found.")
+        category_id = category_id_by_name(category)
     fields = {"title": title, "category": category_id, "done": done, "parent": parent_id, "position": position}
     body = {key: value for key, value in fields.items() if value is not None}
     # None means "not sent" here, so removing the due date needs its own flag.

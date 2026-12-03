@@ -11,7 +11,7 @@ import { api } from './api'
  */
 export type TaskChanges = Partial<Pick<Task, 'title' | 'category' | 'done' | 'parent' | 'position' | 'dueDate'>>
 
-export interface TaskStorage {
+interface TaskStorage {
   /** Sorted by position (then creation date). */
   getAll(): Promise<Task[]>
   getCategories(): Promise<Category[]>
@@ -32,7 +32,7 @@ export interface TaskStorage {
   getStats(days: number, tz: string): Promise<Stats>
 }
 
-export const apiTaskStorage: TaskStorage = {
+export const taskStorage: TaskStorage = {
   async getAll() {
     const response = await api.get<Task[]>('/tasks')
     return response.data
@@ -76,5 +76,3 @@ export const apiTaskStorage: TaskStorage = {
     return response.data
   },
 }
-
-export const taskStorage: TaskStorage = apiTaskStorage

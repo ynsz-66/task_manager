@@ -2,7 +2,7 @@ const DAY_MS = 24 * 60 * 60 * 1000
 // Fixed locale: the UI is in English, and tests stay deterministic.
 const LOCALE = 'en-GB'
 
-export type DueStatus = 'overdue' | 'soon' | 'later'
+type DueStatus = 'overdue' | 'soon' | 'later'
 
 /** Overdue once passed, soon within 24 h. */
 export function dueStatus(iso: string, now = new Date()): DueStatus {

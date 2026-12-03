@@ -53,7 +53,7 @@ export async function subtreeIds(match: Record<string, unknown>) {
 type Placed = { _id: mongoose.Types.ObjectId; parent?: mongoose.Types.ObjectId | null; category: mongoose.Types.ObjectId }
 
 /** Filter of a task's siblings: same parent, and same category for a root task. */
-export function siblingsOf(task: Omit<Placed, '_id'>) {
+function siblingsOf(task: Omit<Placed, '_id'>) {
   return task.parent ? { parent: task.parent } : { parent: null, category: task.category }
 }
 
