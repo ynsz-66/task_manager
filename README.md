@@ -135,13 +135,47 @@ Then, on your phone:
 
 The phone must reach your machine (same Wi-Fi, or a VPN like Tailscale). The API itself reaches ntfy inside Docker at `http://ntfy`, so `NTFY_URL` is only used by `make dev`.
 
+## Deploy on Vercel
+
+1. Fork the repo and import it in Vercel: `vercel.json` sets up the front end, the API and the MCP server.
+2. Add a MongoDB Atlas database (`MONGODB_URI`), then set `API_TOKEN`, `AUTH_SECRET` and `MCP_TOKEN`. Don't set `API_URL`: Vercel injects it.
+3. Deploy, then create your account on the production database:
+
+```bash
+MONGODB_URI="mongodb+srv://..." scripts/create-user.sh <username>
+```
+
+The login page is public, and 3 wrong passwords lock the account for 15 minutes: pick a username that's hard to guess (not `admin`). You can also add a Vercel Firewall rate limit on `/api/auth/login`.
+
+### Reminders with Vercel
+
+Vercel can't run ntfy or the every-minute check that sends the reminders. Run both on a machine that stays on 24/7 (a VPS or a computer at home), connected to the same database:
+
+1. Clone the repo there and fill in `.env` (see [Reminders](#reminders-ntfy)), with `MONGODB_URI` set to the Atlas database and `NTFY_URL=http://localhost:8080`.
+2. Start ntfy and the API:
+
+```bash
+docker compose up -d ntfy
+cd backend && npm ci --omit=dev && npm start    # keep it running (systemd, pm2...)
+```
+
+The `NTFY_*` variables go in that machine's `.env`, not in the Vercel project: the API ignores them on Vercel.
+
+Your phone must reach ntfy. Set `NTFY_BASE_URL` to the URL it uses:
+
+- **Your own domain, over HTTPS**, behind a reverse proxy (Caddy or nginx, for example): over plain HTTP, your ntfy password would travel unencrypted. Add `NTFY_BEHIND_PROXY: "true"` to the `ntfy` service in `docker-compose.yml` ([ntfy docs](https://docs.ntfy.sh/config/)).
+- **No domain:** [Tailscale](https://tailscale.com) on the machine and the phone, with `http://<tailscale-ip>:8080`.
+- **Cloudflare Tunnel** (`cloudflared`) to port 8080: should work, not tested.
+
+Only ntfy has to be reachable: keep port 3000 (the API) closed to the outside.
+
 ## Running it locally
 
 ### Requirements
 
 - Node.js 24+
 - Python 3.12+ and [`uv`](https://docs.astral.sh/uv/)
-- MongoDB (local install, or Docker: `docker run -d -p 27017:27017 --name mongo mongo:8`)
+- MongoDB (local install, or Docker: `docker run -d -p 127.0.0.1:27017:27017 --name mongo mongo:8`)
 - [`mongosh`](https://www.mongodb.com/docs/mongodb-shell/install/) (account scripts)
 - Docker, for `make dev`
 
