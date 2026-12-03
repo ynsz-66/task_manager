@@ -2,6 +2,7 @@ import { useModalDialog } from '../hooks/useModalDialog'
 
 const SHORTCUTS: [keys: string[], action: string][] = [
   [['h', 'l'], 'Previous / next column'],
+  [['1', '…', '9'], 'Jump to a column'],
   [['j', 'k'], 'Next / previous task'],
   [['gg', 'G'], 'First / last task'],
   [['x', 'Space'], 'Check / uncheck'],
@@ -13,6 +14,7 @@ const SHORTCUTS: [keys: string[], action: string][] = [
   [['u'], 'Undo the delete'],
   [['J', 'K'], 'Move down / up'],
   [['H', 'L'], 'Move to the previous / next column'],
+  [['⌃H', '⌃L'], 'Move the category left / right (Ctrl)'],
   [['>', '<'], 'Nest under the task above / take out one level'],
   [['c'], 'New category'],
   [['s'], 'Show/hide dashboard'],

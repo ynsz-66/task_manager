@@ -13,6 +13,8 @@ export type Command =
   | 'moveUp'
   | 'moveLeft'
   | 'moveRight'
+  | 'moveColumnLeft'
+  | 'moveColumnRight'
   | 'indent'
   | 'outdent'
   | 'help'
@@ -35,6 +37,8 @@ const COMMANDS: Record<string, Command> = {
   K: 'moveUp',
   H: 'moveLeft',
   L: 'moveRight',
+  'C-h': 'moveColumnLeft',
+  'C-l': 'moveColumnRight',
   '>': 'indent',
   '<': 'outdent',
   '?': 'help',
@@ -71,12 +75,13 @@ export function useKeyboardNav(columns: NavColumn[], onCommand: (command: Comman
         onCommand('palette', selection)
         return
       }
-      if (e.ctrlKey || e.metaKey || e.altKey) return
+      if (e.metaKey || e.altKey) return
       if (isTyping(e.target)) return
       // Enter / Space keep activating a focused button or checkbox.
       if ((e.key === 'Enter' || e.key === ' ') && e.target instanceof Element && e.target.closest('button, a, input')) return
 
-      let key = e.key
+      // Ctrl keys as Vim writes them: `C-h`.
+      let key = e.ctrlKey ? `C-${e.key}` : e.key
       const prefix = pending.current
       pending.current = null
       if (prefix?.key === key && Date.now() - prefix.at < PREFIX_TIMEOUT_MS) key += key
@@ -98,6 +103,15 @@ export function useKeyboardNav(columns: NavColumn[], onCommand: (command: Comman
         return
       }
       const command = COMMANDS[key]
+      // `e.code` here: on AZERTY the digits need Shift.
+      const digit = !(key in COMMANDS) && !e.ctrlKey && /^Digit([1-9])$/.exec(e.code)
+      const target = digit && columns[Number(digit[1]) - 1]
+      if (target) {
+        e.preventDefault()
+        setStored({ column: target.id, task: null, index: 0 })
+        setFollow(true)
+        return
+      }
       if (!command) return
       e.preventDefault()
       onCommand(command, selection)

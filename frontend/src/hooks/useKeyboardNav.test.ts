@@ -75,6 +75,19 @@ describe('useKeyboardNav', () => {
     expect(onCommand).not.toHaveBeenCalled()
   })
 
+  it('jumps to a column with its digit, AZERTY included, nothing out of range or in a field', () => {
+    const { result } = renderNav()
+    press('2', document.body, { code: 'Digit2' })
+    expect(result.current.selection).toEqual({ column: 'b', task: null, index: 0 })
+    press('&', document.body, { code: 'Digit1' })
+    expect(result.current.selection).toEqual({ column: 'a', task: 't1', index: 0 })
+    press('3', document.body, { code: 'Digit3' })
+    const input = document.body.appendChild(document.createElement('input'))
+    press('2', input, { code: 'Digit2' })
+    press('l', input, { ctrlKey: true })
+    expect(result.current.selection).toEqual({ column: 'a', task: 't1', index: 0 })
+  })
+
   it('opens the palette with Cmd+K or Ctrl+K, even from a field', () => {
     const { onCommand } = renderNav()
     press('k', document.body, { metaKey: true })

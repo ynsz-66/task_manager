@@ -336,6 +336,28 @@ describe('Board keyboard: moves', () => {
     expect(board.moveTask).toHaveBeenLastCalledWith('o1', 'c')
   })
 
+  it('Ctrl+H / Ctrl+L move the category, never past the edges, Other or Done', () => {
+    const { board } = renderBoard()
+    const ctrl = (key: string) => fireEvent.keyDown(document.activeElement ?? document.body, { key, ctrlKey: true })
+    ctrl('l')
+    press('j')
+    ctrl('h')
+    expect(board.moveCategory).not.toHaveBeenCalled()
+    ctrl('l')
+    expect(board.moveCategory).toHaveBeenLastCalledWith('a', 2)
+    press('l', 'l') // C, empty
+    ctrl('l')
+    expect(board.moveCategory).toHaveBeenCalledTimes(1)
+    ctrl('h')
+    expect(board.moveCategory).toHaveBeenLastCalledWith('c', 1)
+    for (const title of ['misc', 'finished']) {
+      fireEvent.click(screen.getByText(title))
+      ctrl('h')
+      ctrl('l')
+    }
+    expect(board.moveCategory).toHaveBeenCalledTimes(2)
+  })
+
   it('> nests under the task above, < takes out one level', () => {
     const { board } = renderBoard()
     press('j', '>')

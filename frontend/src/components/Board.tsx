@@ -1,4 +1,5 @@
 import { useEffect, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
+import { flushSync } from 'react-dom'
 import {
   closestCenter,
   DndContext,
@@ -145,6 +146,19 @@ export function Board({ board, onRequestDeleteCategory, onRequestClearDone, onRe
     if (command === 'undo') return board.undoDelete()
     if (command === 'add') return column && !column.isDone && setAddingIn(column.id)
     if (command === 'rename') return column?.movable && setRenamingId(column.id)
+    if (command === 'moveColumnLeft' || command === 'moveColumnRight') {
+      if (!column?.movable) return
+      const index = columns.indexOf(column)
+      // Slots are the gaps before each column: one back, or past the next one (Other stays last).
+      const left = command === 'moveColumnLeft'
+      if (left ? index === 0 : !columns[index + 1].movable) return
+      // Rendered at once, to scroll to the column in its new place.
+      flushSync(() => void board.moveCategory(column.id, left ? index - 1 : index + 2))
+      const selectedNode = document.querySelector('.col.selected, .task.selected')
+      selectedNode?.closest('.col')?.querySelector('.col-head')?.scrollIntoView?.({ block: 'nearest' })
+      selectedNode?.scrollIntoView?.({ block: 'nearest' })
+      return
+    }
     if (!column || !task) return
     if (command === 'toggle') {
       board.changeTask(task.id, { done: !task.done })
@@ -201,7 +215,13 @@ export function Board({ board, onRequestDeleteCategory, onRequestClearDone, onRe
       }
     }
     if (column && !column.isDone) items.push(command('add', 'New task', 'o', column.name))
-    if (column?.movable) items.push(command('rename', 'Rename the category', 'r', column.name))
+    if (column?.movable) {
+      items.push(
+        command('rename', 'Rename the category', 'r', column.name),
+        command('moveColumnLeft', 'Move the category left', '⌃H', column.name),
+        command('moveColumnRight', 'Move the category right', '⌃L', column.name),
+      )
+    }
     if (board.deletedTask) items.push(command('undo', 'Undo the delete', 'u', board.deletedTask.title))
     items.push(
       { id: 'new-category', label: 'New category', keys: 'c', run: onRequestNewCategory },
