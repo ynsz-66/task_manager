@@ -9,6 +9,11 @@
 	}
 
 	handle {
+		header {
+			Content-Security-Policy "default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+			X-Content-Type-Options nosniff
+			Referrer-Policy same-origin
+		}
 		root * /srv
 		try_files {path} /index.html
 		file_server

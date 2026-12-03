@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import type { Request } from 'express'
 import { hashPassword, verifyPassword } from './password.ts'
+import { readCookie } from './router.ts'
 import { generateRefreshToken, hashRefreshToken, signAccessToken, verifyAccessToken } from './tokens.ts'
 
 const SECRET = 'test-secret'
@@ -40,4 +42,10 @@ test('refresh token: random and hashed', () => {
   assert.notEqual(token, generateRefreshToken())
   assert.match(hashRefreshToken(token), /^[0-9a-f]{64}$/)
   assert.equal(hashRefreshToken(token), hashRefreshToken(token))
+})
+
+test('readCookie: a malformed value counts as missing', () => {
+  const request = (cookie: string) => ({ get: () => cookie }) as unknown as Request
+  assert.equal(readCookie(request('a=1; access_token=x%20y'), 'access_token'), 'x y')
+  assert.equal(readCookie(request('access_token=%'), 'access_token'), undefined)
 })

@@ -31,6 +31,11 @@ if grep -qE '^(backend|postman|mcp)/' <<<"$changed"; then
   "$ROOT/scripts/test-api.sh" || fail "scripts/test-api.sh"
 fi
 
+if grep -q '^mcp/' <<<"$changed"; then
+  echo "pre-push: mcp changed, running python -m unittest"
+  (cd "$ROOT/mcp" && uv run python -m unittest) || fail "mcp tests"
+fi
+
 if grep -q '^frontend/' <<<"$changed"; then
   if grep -q '"test"' "$ROOT/frontend/package.json"; then
     echo "pre-push: frontend changed, running npm --prefix frontend test"

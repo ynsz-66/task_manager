@@ -25,7 +25,12 @@ const refreshCookie: CookieOptions = { ...baseCookie, path: '/api/auth' } // sen
 export function readCookie(req: Request, name: string): string | undefined {
   for (const part of (req.get('cookie') ?? '').split(';')) {
     const [key, ...value] = part.trim().split('=')
-    if (key === name) return decodeURIComponent(value.join('='))
+    if (key !== name) continue
+    try {
+      return decodeURIComponent(value.join('='))
+    } catch {
+      return undefined // malformed encoding: same as no cookie
+    }
   }
   return undefined
 }
@@ -62,11 +67,16 @@ export function createAuthRouter(secret: string) {
     }
     try {
       const now = new Date()
-      // Atomically reserves one of the MAX_ATTEMPTS slots: parallel requests can't test more passwords than that.
+      // Atomically counts the attempt and locks on the last one, before the password is checked:
+      // parallel requests can't test more than MAX_ATTEMPTS passwords, and a crash can't lose the lock.
       const user = await UserModel.findOneAndUpdate(
-        { username, failedAttempts: { $lt: MAX_ATTEMPTS }, $or: [{ lockedUntil: null }, { lockedUntil: { $lte: now } }] },
-        { $inc: { failedAttempts: 1 } },
-        { returnDocument: 'after' },
+        { username, $or: [{ lockedUntil: null }, { lockedUntil: { $lte: now } }] },
+        [
+          // Not locked but already at the maximum: the lock has expired, the count starts again.
+          { $set: { failedAttempts: { $cond: [{ $gte: ['$failedAttempts', MAX_ATTEMPTS] }, 1, { $add: [{ $ifNull: ['$failedAttempts', 0] }, 1] }] } } },
+          { $set: { lockedUntil: { $cond: [{ $gte: ['$failedAttempts', MAX_ATTEMPTS] }, new Date(now.getTime() + LOCK_MS), null] } } },
+        ],
+        { returnDocument: 'after', updatePipeline: true },
       )
       const valid = await verifyPassword(password, user?.passwordHash ?? await dummyHash)
       if (user && valid) {
@@ -74,9 +84,6 @@ export function createAuthRouter(secret: string) {
         await startSession(res, user._id, secret)
         res.status(200).json({ username: user.username })
         return
-      }
-      if (user && user.failedAttempts >= MAX_ATTEMPTS) {
-        await UserModel.updateOne({ _id: user._id }, { failedAttempts: 0, lockedUntil: new Date(Date.now() + LOCK_MS) })
       }
       // Same delay and answer whether the user is unknown, locked or the password is wrong.
       await sleep(FAILURE_DELAY_MS)

@@ -1,5 +1,6 @@
 from pathlib import Path
 from typing import Any
+from urllib.parse import quote
 import os
 
 import httpx
@@ -41,7 +42,7 @@ def update_category(
 ) -> dict[str, Any]:
     fields = {"name": name, "order": order}
     body = {key: value for key, value in fields.items() if value is not None}
-    response = http.patch(f"/categories/{category_id}", json=body)
+    response = http.patch(f"/categories/{quote(category_id, safe='')}", json=body)
     raise_for_api_error(response)
     return response.json()
 
@@ -100,7 +101,7 @@ def update_task(
         body["dueDate"] = None
     elif due_date is not None:
         body["dueDate"] = due_date
-    response = http.patch(f"/tasks/{task_id}", json=body)
+    response = http.patch(f"/tasks/{quote(task_id, safe='')}", json=body)
     raise_for_api_error(response)
     return response.json()
 
@@ -112,14 +113,14 @@ def get_stats(days: int = 30, tz: str = "Europe/Paris") -> dict[str, Any]:
 
 
 def delete_task(task_id: str) -> None:
-    response = http.delete(f"/tasks/{task_id}")
+    response = http.delete(f"/tasks/{quote(task_id, safe='')}")
     raise_for_api_error(response)
 
 
 def delete_category_task(
     category_id: str
 ) -> dict[str, Any]:
-    response = http.delete(f"/categories/{category_id}/tasks")
+    response = http.delete(f"/categories/{quote(category_id, safe='')}/tasks")
     raise_for_api_error(response)
     return response.json()
 
@@ -127,6 +128,6 @@ def delete_category_task(
 def get_category_task(
     category_id: str
 ) -> dict[str, Any]:
-    response = http.get(f"/categories/{category_id}/tasks")
+    response = http.get(f"/categories/{quote(category_id, safe='')}/tasks")
     raise_for_api_error(response)
     return response.json()

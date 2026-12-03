@@ -20,7 +20,7 @@ ps:
 MONGO_DEV := task-manager-mongo-dev
 
 dev: .env
-	@docker start $(MONGO_DEV) >/dev/null 2>&1 || docker run -d --name $(MONGO_DEV) -p 27017:27017 mongo:8 >/dev/null
+	@docker start $(MONGO_DEV) >/dev/null 2>&1 || docker run -d --name $(MONGO_DEV) -p 127.0.0.1:27017:27017 mongo:8 >/dev/null
 	@docker compose up -d ntfy
 	@echo "Mongo :27017 | ntfy :8080 | API :3000 | Vite :5173  (Ctrl+C to stop everything)"
 	@trap 'kill 0' INT TERM; \
