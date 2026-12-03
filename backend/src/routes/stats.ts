@@ -1,4 +1,5 @@
 import { Router } from 'express'
+import { logError } from '../logger.ts'
 import { CategoryModel } from '../models/category.ts'
 import { TaskModel } from '../models/task.ts'
 
@@ -53,7 +54,7 @@ statsRouter.get('/', async (req, res) => {
     ])
     res.status(200).json({ donePerDay, doneByCategory, overdue, dueSoon })
   } catch (err) {
-    console.error(err)
+    logError(err)
     res.status(500).json({ error: 'internal error' })
   }
 })

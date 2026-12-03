@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { Router, type CookieOptions, type Request, type Response } from 'express'
 import type { Types } from 'mongoose'
+import { log, logError } from '../logger.ts'
 import { SessionModel, UserModel } from './models.ts'
 import { hashPassword, verifyPassword } from './password.ts'
 import { ACCESS_TTL_SECONDS, REFRESH_TTL_SECONDS, generateRefreshToken, hashRefreshToken, signAccessToken } from './tokens.ts'
@@ -82,14 +83,17 @@ export function createAuthRouter(secret: string) {
       if (user && valid) {
         await UserModel.updateOne({ _id: user._id }, { failedAttempts: 0, lockedUntil: null })
         await startSession(res, user._id, secret)
+        log('INFO', 'logged in')
         res.status(200).json({ username: user.username })
         return
       }
+      const reason = !user ? 'unknown user or locked account' : user.lockedUntil ? 'wrong password, account now locked' : 'wrong password'
+      log('WARN', `login failed: ${reason}`)
       // Same delay and answer whether the user is unknown, locked or the password is wrong.
       await sleep(FAILURE_DELAY_MS)
       res.status(401).json({ error: 'invalid credentials' })
     } catch (err) {
-      console.error(err)
+      logError(err)
       res.status(500).json({ error: 'internal error' })
     }
   })
@@ -110,7 +114,7 @@ export function createAuthRouter(secret: string) {
       await startSession(res, user._id, secret)
       res.status(200).json({ username: user.username })
     } catch (err) {
-      console.error(err)
+      logError(err)
       res.status(500).json({ error: 'internal error' })
     }
   })
@@ -118,11 +122,14 @@ export function createAuthRouter(secret: string) {
   router.post('/logout', async (req, res) => {
     const token = readCookie(req, REFRESH_COOKIE)
     try {
-      if (token) await SessionModel.deleteOne({ tokenHash: hashRefreshToken(token) })
+      if (token) {
+        const { deletedCount } = await SessionModel.deleteOne({ tokenHash: hashRefreshToken(token) })
+        if (deletedCount > 0) log('INFO', 'logged out')
+      }
       clearCookies(res)
       res.status(204).end()
     } catch (err) {
-      console.error(err)
+      logError(err)
       res.status(500).json({ error: 'internal error' })
     }
   })

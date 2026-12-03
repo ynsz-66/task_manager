@@ -1,5 +1,6 @@
 import { Router } from 'express'
 import mongoose from 'mongoose'
+import { log, logError } from '../logger.ts'
 import { CategoryModel, FALLBACK_CATEGORY } from '../models/category.ts'
 import { firstPosition, placeTask, subtreeIds, TaskModel } from '../models/task.ts'
 
@@ -25,7 +26,7 @@ tasksRouter.get('/', async (_req, res) => {
     const tasks = await TaskModel.find().sort({ position: 1, createdAt: 1 })
     res.status(200).json(tasks)
   } catch (err) {
-    console.error(err)
+    logError(err)
     res.status(500).json({ error: 'internal error' })
   }
 })
@@ -57,6 +58,7 @@ tasksRouter.post('/', async (req, res) => {
       }
       const fields = { category: parentTask.category, parent: parentTask._id }
       const task = await TaskModel.create({ title, dueDate, ...fields, position: await firstPosition(fields) })
+      log('INFO', 'created task')
       res.status(200).json(task)
       return
     }
@@ -71,9 +73,10 @@ tasksRouter.post('/', async (req, res) => {
     }
     const categoryId = category ?? fallback?._id
     const task = await TaskModel.create({ title, dueDate, category: categoryId, position: await firstPosition({ category: categoryId }) })
+    log('INFO', 'created task')
     res.status(200).json(task)
   } catch (err) {
-    console.error(err)
+    logError(err)
     res.status(500).json({ error: 'internal error' })
   }
 })
@@ -168,9 +171,10 @@ tasksRouter.patch('/:id', async (req, res) => {
     // A task that changes list (parent or category) goes to its end, unless a position is sent.
     const moved = String(task.parent) !== String(current.parent) || String(task.category) !== String(current.category)
     if (position !== undefined || moved) task.position = await placeTask(task, position)
+    log('INFO', 'updated task')
     res.status(200).json(task)
   } catch (err) {
-    console.error(err)
+    logError(err)
     res.status(500).json({ error: 'internal error' })
   }
 })
@@ -186,9 +190,10 @@ tasksRouter.delete('/', async (req, res) => {
     // Done root tasks with their subtree: a checked subtask stays under its not-done parent.
     const ids = await subtreeIds({ done: true, parent: null })
     const { deletedCount } = await TaskModel.deleteMany({ _id: { $in: ids } })
+    log('INFO', `deleted ${deletedCount} done task(s)`)
     res.status(200).json({ deletedCount })
   } catch (err) {
-    console.error(err)
+    logError(err)
     res.status(500).json({ error: 'internal error' })
   }
 })
@@ -210,9 +215,10 @@ tasksRouter.delete('/:id', async (req, res) => {
     }
     // The task and all its subtasks.
     await TaskModel.deleteMany({ _id: { $in: ids } })
+    log('INFO', 'deleted task')
     res.status(204).end()
   } catch (err) {
-    console.error(err)
+    logError(err)
     res.status(500).json({ error: 'internal error' })
   }
 })

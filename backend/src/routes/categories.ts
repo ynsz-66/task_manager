@@ -1,5 +1,6 @@
 import { Router } from 'express'
 import mongoose from 'mongoose'
+import { log, logError } from '../logger.ts'
 import { CATEGORY_NAME_MAX, CATEGORY_NAME_MIN, CategoryModel, FALLBACK_CATEGORY } from '../models/category.ts'
 import { subtreeIds, TaskModel } from '../models/task.ts'
 
@@ -21,7 +22,7 @@ categoriesRouter.get('/', async (_req, res) => {
     categories.sort((a, b) => Number(a.name === FALLBACK_CATEGORY) - Number(b.name === FALLBACK_CATEGORY))
     res.status(200).json(categories)
   } catch (err) {
-    console.error(err)
+    logError(err)
     res.status(500).json({ error: 'internal error' })
   }
 })
@@ -47,9 +48,10 @@ categoriesRouter.post('/', async (req, res) => {
     // By default, the new category goes after the existing ones (orders 0..n-1, Other excluded).
     const count = await CategoryModel.countDocuments({ name: { $ne: FALLBACK_CATEGORY } })
     const category = await CategoryModel.create({ name: trimmed, order: order ?? count })
+    log('INFO', 'created category')
     res.status(200).json(category)
   } catch (err) {
-    console.error(err)
+    logError(err)
     res.status(500).json({ error: 'internal error' })
   }
 })
@@ -86,9 +88,10 @@ categoriesRouter.delete('/:id', async (req, res) => {
       { name: { $ne: FALLBACK_CATEGORY }, order: { $gt: category.order } },
       { $inc: { order: -1 } },
     )
+    log('INFO', 'deleted category')
     res.status(204).end()
   } catch (err) {
-    console.error(err)
+    logError(err)
     res.status(500).json({ error: 'internal error' })
   }
 })
@@ -155,9 +158,10 @@ categoriesRouter.patch('/:id', async (req, res) => {
     }
     // save() runs the schema validators, updateOne doesn't.
     await category.save()
+    log('INFO', 'updated category')
     res.status(200).json(category)
   } catch (err) {
-    console.error(err)
+    logError(err)
     res.status(500).json({ error: 'internal error' })
   }
 })
@@ -179,9 +183,10 @@ categoriesRouter.delete('/:id/tasks', async (req, res) => {
     // Not-done root tasks, with their whole subtree (done subtasks included: they live under their parent).
     const ids = await subtreeIds({ category: category._id, done: false, parent: null })
     const { deletedCount } = await TaskModel.deleteMany({ _id: { $in: ids } })
+    log('INFO', `deleted ${deletedCount} task(s) from a category`)
     res.status(200).json({ deletedCount })
   } catch (err) {
-    console.error(err)
+    logError(err)
     res.status(500).json({ error: 'internal error' })
   }
 })
@@ -203,7 +208,7 @@ categoriesRouter.get('/:id/tasks', async (req, res) => {
     const tasks = await TaskModel.find({ category: category._id, done: false }).sort({ position: 1, createdAt: 1 })
     res.status(200).json({ tasks })
   } catch (err) {
-    console.error(err)
+    logError(err)
     res.status(500).json({ error: 'internal error' })
   }
 })

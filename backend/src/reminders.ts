@@ -1,3 +1,4 @@
+import { log, logError } from './logger.ts'
 import { TaskModel } from './models/task.ts'
 
 type NtfyConfig = { url: string; topic: string; token?: string }
@@ -17,7 +18,7 @@ async function sendDueReminders({ url, topic, token }: NtfyConfig, now = new Dat
       signal: AbortSignal.timeout(10_000),
     })
     if (!response.ok) {
-      console.error(`reminder for task ${task.id}: ntfy answered ${response.status} ${await response.text()}`)
+      log('ERROR', `reminder for task ${task.id}: ntfy answered ${response.status}`)
       continue
     }
     // Same dueDate only: if it was changed meanwhile, the new one still gets its reminder.
@@ -35,12 +36,13 @@ export function startReminders(config: NtfyConfig) {
     try {
       await sendDueReminders(config)
     } catch (err) {
-      console.error('reminders:', err)
+      log('ERROR', 'reminders failed, retry in 1 min')
+      logError(err)
     } finally {
       running = false
     }
   }
   setInterval(tick, TICK_MS)
   void tick()
-  console.log(`reminders on: ${config.url} topic ${config.topic}`)
+  log('INFO', 'reminders on')
 }

@@ -1,4 +1,5 @@
 import mongoose from 'mongoose'
+import { log } from '../logger.ts'
 import { TaskModel } from './task.ts'
 
 export const FALLBACK_CATEGORY = 'Other'
@@ -38,10 +39,10 @@ export async function setupCategories() {
       { returnDocument: 'after' },
     )
     if (legacy) {
-      console.log(`${LEGACY_FALLBACK_CATEGORY} category renamed to ${FALLBACK_CATEGORY}`)
+      log('INFO', `${LEGACY_FALLBACK_CATEGORY} category renamed to ${FALLBACK_CATEGORY}`)
     } else {
       await CategoryModel.create({ name: FALLBACK_CATEGORY, order: 0 })
-      console.log(`${FALLBACK_CATEGORY} category created`)
+      log('INFO', `${FALLBACK_CATEGORY} category created`)
     }
   }
 
@@ -54,7 +55,7 @@ export async function setupCategories() {
     await CategoryModel.bulkWrite(
       renumbered.map(({ category, index }) => ({ updateOne: { filter: { _id: category._id }, update: { order: index } } })),
     )
-    console.log(`renumbered ${renumbered.length} category order(s)`)
+    log('INFO', `renumbered ${renumbered.length} category order(s)`)
   }
 
   // Goes through the raw collection: the Mongoose schema would refuse to read a string as an ObjectId.
@@ -65,7 +66,7 @@ export async function setupCategories() {
       { $set: { category: category._id } },
     )
     if (result.modifiedCount > 0) {
-      console.log(`migrated ${result.modifiedCount} task(s) to category ${category.name}`)
+      log('INFO', `migrated ${result.modifiedCount} task(s) to their category`)
     }
   }
 }

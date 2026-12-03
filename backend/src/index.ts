@@ -1,5 +1,6 @@
 import mongoose from 'mongoose'
 import { createApp } from './app.ts'
+import { log } from './logger.ts'
 import { setupCategories } from './models/category.ts'
 import { setupTasks } from './models/task.ts'
 import { startReminders } from './reminders.ts'
@@ -19,21 +20,21 @@ const port = Number(process.env.PORT ?? 3000)
 const { NTFY_URL: ntfyUrl, NTFY_TOPIC: ntfyTopic, NTFY_TOKEN: ntfyToken } = process.env
 
 if (!uri) {
-  console.error('MONGODB_URI is not set (see .env.example)')
+  log('ERROR', 'MONGODB_URI is not set (see .env.example)')
   process.exit(1)
 }
 if (!apiToken) {
-  console.error('API_TOKEN is not set (see .env.example)')
+  log('ERROR', 'API_TOKEN is not set (see .env.example)')
   process.exit(1)
 }
 
 if (!authSecret || authSecret.length < 32) {
-  console.error('AUTH_SECRET is not set or shorter than 32 characters (openssl rand -base64 32)')
+  log('ERROR', 'AUTH_SECRET is not set or shorter than 32 characters (openssl rand -base64 32)')
   process.exit(1)
 }
 
 await mongoose.connect(uri)
-console.log('connected to MongoDB')
+log('INFO', 'connected to MongoDB')
 await setupCategories()
 await setupTasks()
 
@@ -43,9 +44,9 @@ export default app
 // On Vercel the function serves the exported app: no server to start, no timer (no reminders).
 if (!process.env.VERCEL) {
   if (ntfyUrl && ntfyTopic) startReminders({ url: ntfyUrl, topic: ntfyTopic, token: ntfyToken || undefined })
-  else console.log('NTFY_URL or NTFY_TOPIC not set: reminders disabled')
+  else log('INFO', 'NTFY_URL or NTFY_TOPIC not set: reminders disabled')
 
   app.listen(port, () => {
-    console.log(`API listening on http://localhost:${port}`)
+    log('INFO', `API listening on http://localhost:${port}`)
   })
 }

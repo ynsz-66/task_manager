@@ -1,4 +1,5 @@
 import mongoose from 'mongoose'
+import { log } from '../logger.ts'
 
 const taskSchema = new mongoose.Schema(
   {
@@ -78,11 +79,11 @@ export async function placeTask(task: Placed, index?: number) {
  */
 export async function setupTasks() {
   const result = await TaskModel.updateMany({ parent: { $exists: false } }, { $set: { parent: null } })
-  if (result.modifiedCount > 0) console.log(`set parent: null on ${result.modifiedCount} task(s)`)
+  if (result.modifiedCount > 0) log('INFO', `set parent: null on ${result.modifiedCount} task(s)`)
   // Raw collection: an update pipeline, and no updatedAt bump from the timestamps plugin.
   const done = await TaskModel.collection.updateMany(
     { done: true, $or: [{ doneAt: null }, { doneAt: { $exists: false } }] },
     [{ $set: { doneAt: '$updatedAt' } }],
   )
-  if (done.modifiedCount > 0) console.log(`set doneAt on ${done.modifiedCount} done task(s)`)
+  if (done.modifiedCount > 0) log('INFO', `set doneAt on ${done.modifiedCount} done task(s)`)
 }
