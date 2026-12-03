@@ -358,6 +358,22 @@ describe('Board keyboard: moves', () => {
     expect(board.moveCategory).toHaveBeenCalledTimes(2)
   })
 
+  it('Ctrl+L scrolls to the moved category, even after a click', () => {
+    renderBoard()
+    fireEvent.click(screen.getByText('one'))
+    const scrolled: Element[] = []
+    const original = Element.prototype.scrollIntoView
+    Element.prototype.scrollIntoView = function (this: Element) {
+      scrolled.push(this)
+    }
+    try {
+      fireEvent.keyDown(document.activeElement ?? document.body, { key: 'l', ctrlKey: true })
+      expect(scrolled).toEqual([row('one').closest('.col')!.querySelector('.col-head'), row('one')])
+    } finally {
+      Element.prototype.scrollIntoView = original
+    }
+  })
+
   it('> nests under the task above, < takes out one level', () => {
     const { board } = renderBoard()
     press('j', '>')

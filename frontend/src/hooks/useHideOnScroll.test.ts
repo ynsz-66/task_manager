@@ -118,6 +118,16 @@ describe('useHideOnScroll', () => {
     expect(result.current).toBe(true)
   })
 
+  it('Ctrl+H (move the category) hides it too', () => {
+    const { result } = renderWithHeader()
+    scrollTo(600)
+    scrollTo(400)
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'h', ctrlKey: true }))
+    })
+    expect(result.current).toBe(true)
+  })
+
   it('keys typed in a field or with a modifier change nothing', () => {
     const { result } = renderWithHeader()
     scrollTo(600)

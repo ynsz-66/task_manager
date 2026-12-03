@@ -17,6 +17,9 @@ export function useBoard() {
   // `removed`: the task and its subtasks, with their index in the list.
   const pendingDelete = useRef<{ task: Task; removed: Removed[]; leaveTimer: number; commitTimer: number } | null>(null)
 
+  // Last category move sent: the next one waits for it (the backend renumbers in several steps, overlaps corrupt the order).
+  const categoryMoves = useRef<Promise<unknown>>(Promise.resolve())
+
   useEffect(() => {
     taskStorage
       .getCategories()
@@ -89,14 +92,19 @@ export function useBoard() {
     const target = slot > from ? slot - 1 : slot
     if (target === from) return
 
-    // Optimistic move, rolled back if the API fails.
+    // Optimistic move; if the API fails, back to the order it has.
     const previous = categories
     setCategories(previous.toSpliced(from, 1).toSpliced(target, 0, previous[from]))
+    const move = categoryMoves.current.then(() => taskStorage.updateCategory(id, { order: target }))
+    categoryMoves.current = move.catch(() => {})
     try {
-      await taskStorage.updateCategory(id, { order: target })
+      await move
       setError(null)
     } catch {
-      setCategories(previous)
+      // Once the moves queued behind are done too.
+      await categoryMoves.current
+      // shortcut: offline, several queued moves roll back to the last `previous`, until the page is reloaded.
+      setCategories(await taskStorage.getCategories().catch(() => previous))
       setError('The category wasn’t moved. Try again.')
     }
   }

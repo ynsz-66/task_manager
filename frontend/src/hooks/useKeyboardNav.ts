@@ -75,13 +75,13 @@ export function useKeyboardNav(columns: NavColumn[], onCommand: (command: Comman
         onCommand('palette', selection)
         return
       }
-      if (e.metaKey || e.altKey) return
+      if (e.metaKey || e.altKey || (e.ctrlKey && e.shiftKey)) return
       if (isTyping(e.target)) return
       // Enter / Space keep activating a focused button or checkbox.
       if ((e.key === 'Enter' || e.key === ' ') && e.target instanceof Element && e.target.closest('button, a, input')) return
 
-      // Ctrl keys as Vim writes them: `C-h`.
-      let key = e.ctrlKey ? `C-${e.key}` : e.key
+      // Ctrl keys as Vim writes them: `C-h` (lowercase: Caps Lock).
+      let key = e.ctrlKey ? `C-${e.key.toLowerCase()}` : e.key
       const prefix = pending.current
       pending.current = null
       if (prefix?.key === key && Date.now() - prefix.at < PREFIX_TIMEOUT_MS) key += key

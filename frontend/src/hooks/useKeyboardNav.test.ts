@@ -88,6 +88,14 @@ describe('useKeyboardNav', () => {
     expect(result.current.selection).toEqual({ column: 'a', task: 't1', index: 0 })
   })
 
+  it('moves the category with Ctrl+L, Caps Lock on too, not with Ctrl+Shift+L', () => {
+    const { onCommand } = renderNav()
+    press('l', document.body, { ctrlKey: true })
+    press('L', document.body, { ctrlKey: true })
+    press('L', document.body, { ctrlKey: true, shiftKey: true })
+    expect(onCommand.mock.calls.map(([command]) => command)).toEqual(['moveColumnRight', 'moveColumnRight'])
+  })
+
   it('opens the palette with Cmd+K or Ctrl+K, even from a field', () => {
     const { onCommand } = renderNav()
     press('k', document.body, { metaKey: true })

@@ -46,7 +46,9 @@ export function useHideOnScroll(ref: RefObject<HTMLElement | null>, hideRef?: Re
     }
 
     function onKeyDown(e: KeyboardEvent) {
-      if (e.metaKey || e.ctrlKey || e.altKey || isTyping(e.target)) return
+      // Ctrl+H / Ctrl+L are board keys (move the category).
+      const otherCtrl = e.ctrlKey && !/^[hl]$/i.test(e.key)
+      if (e.metaKey || otherCtrl || e.altKey || isTyping(e.target)) return
       keepHidden()
     }
     if (hideRef) hideRef.current = keepHidden

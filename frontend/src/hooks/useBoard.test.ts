@@ -78,6 +78,29 @@ describe('renameCategory', () => {
 })
 
 describe('moveCategory', () => {
+  it('sends quick moves one at a time', async () => {
+    const result = await renderBoard()
+    const resolvers: (() => void)[] = []
+    storage.updateCategory.mockImplementation(() => new Promise<void>((resolve) => resolvers.push(resolve)))
+    await act(async () => void result.current.moveCategory('a', 2))
+    await act(async () => void result.current.moveCategory('a', 3))
+    expect(ids(result.current.categories)).toEqual(['b', 'c', 'a', 'other'])
+    expect(storage.updateCategory.mock.calls).toEqual([['a', { order: 1 }]])
+    await act(async () => resolvers[0]())
+    expect(storage.updateCategory).toHaveBeenLastCalledWith('a', { order: 2 })
+    await act(async () => resolvers[1]())
+  })
+
+  it('shows the saved order when one of several quick moves fails', async () => {
+    const result = await renderBoard()
+    storage.updateCategory.mockRejectedValueOnce(new Error('nope')).mockResolvedValue({})
+    const saved = [categories[1], categories[2], categories[0], categories[3]]
+    storage.getCategories.mockResolvedValue(saved)
+    await act(async () => void result.current.moveCategory('a', 2))
+    await act(async () => void result.current.moveCategory('a', 3))
+    expect(result.current.categories).toEqual(saved)
+  })
+
   it('moves forward optimistically and sends PATCH { order }', async () => {
     const result = await renderBoard()
     let resolve!: (c: Category) => void
@@ -88,12 +111,12 @@ describe('moveCategory', () => {
       done = result.current.moveCategory('a', 2) // slot before C -> index 1
     })
     expect(ids(result.current.categories)).toEqual(['b', 'a', 'c', 'other'])
-    expect(storage.updateCategory).toHaveBeenCalledWith('a', { order: 1 })
 
     await act(async () => {
       resolve(categories[0])
       await done
     })
+    expect(storage.updateCategory).toHaveBeenCalledWith('a', { order: 1 })
     expect(ids(result.current.categories)).toEqual(['b', 'a', 'c', 'other'])
     expect(result.current.error).toBeNull()
   })
