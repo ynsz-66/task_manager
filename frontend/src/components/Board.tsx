@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
 import { flushSync } from 'react-dom'
 import {
   closestCenter,
@@ -15,6 +15,8 @@ import {
   type DragEndEvent,
   type DragStartEvent,
   type DropAnimation,
+  type DropAnimationFunction,
+  defaultDropAnimationSideEffects,
 } from '@dnd-kit/core'
 import type { Board as BoardState } from '../hooks/useBoard'
 import type { Task } from '../types'
@@ -23,6 +25,7 @@ import { useKeyboardNav, type Command } from '../hooks/useKeyboardNav'
 import { navColumns, outdentGap, shiftGap, siblingsOf, type PaletteItem, type Selection } from '../keyboardNav'
 import { AddTaskForm } from './AddTaskForm'
 import { Column } from './Column'
+import { releaseVelocity, springKeyframes } from '../dragSpring'
 import { CommandPalette } from './CommandPalette'
 import { categoryColor } from '../categoryColor'
 import { RenameField } from './RenameField'
@@ -84,20 +87,61 @@ export function Board({ board, onRequestDeleteCategory, onRequestClearDone, onRe
     useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 5 } }),
   )
 
-  // On release the copy settles into its new place with the bouncy spring from index.css:
-  // the drag carried momentum, so a little overshoot is earned.
-  const [dropAnimation] = useState<DropAnimation>(() => ({
-    duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 225,
-    easing: getComputedStyle(document.documentElement).getPropertyValue('--spring-bounce').trim() || 'ease-out',
-  }))
+  // Pointer history during a drag, for the release velocity (dragSpring.ts).
+  const pointerSamples = useRef<{ x: number; y: number; t: number }[]>([])
+  const stopTracking = useRef<(() => void) | null>(null)
+
+  function trackPointer() {
+    pointerSamples.current = []
+    const record = (x: number, y: number) => {
+      const samples = pointerSamples.current
+      samples.push({ x, y, t: performance.now() })
+      if (samples.length > 8) samples.shift()
+    }
+    const onPointer = (e: PointerEvent) => record(e.clientX, e.clientY)
+    const onTouch = (e: TouchEvent) => e.touches[0] && record(e.touches[0].clientX, e.touches[0].clientY)
+    window.addEventListener('pointermove', onPointer, { passive: true })
+    window.addEventListener('touchmove', onTouch, { passive: true })
+    stopTracking.current = () => {
+      window.removeEventListener('pointermove', onPointer)
+      window.removeEventListener('touchmove', onTouch)
+    }
+  }
+  useEffect(() => () => stopTracking.current?.(), [])
+
+  // On release the copy springs into its new place starting at the hand's velocity, so drag and settle
+  // have no seam. Bouncy spring (damping 0.8): the drag carried momentum, so a little overshoot is earned.
+  const [dropAnimation] = useState<DropAnimation>(() => {
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+    const hideSource = defaultDropAnimationSideEffects({ styles: { active: { opacity: '0' } } })
+    const drop: DropAnimationFunction = ({ active, dragOverlay, transform, ...rest }) => {
+      if (reduced) return
+      const final = {
+        x: transform.x - (dragOverlay.rect.left - active.rect.left),
+        y: transform.y - (dragOverlay.rect.top - active.rect.top),
+      }
+      const from = { x: transform.x - final.x, y: transform.y - final.y }
+      if (Math.hypot(from.x, from.y) < 0.5) return
+      const { offsets, duration } = springKeyframes(from, releaseVelocity(pointerSamples.current))
+      const cleanup = hideSource({ active, dragOverlay, ...rest })
+      const animation = dragOverlay.node.animate(
+        offsets.map((o) => ({ transform: `translate3d(${final.x + o.x}px, ${final.y + o.y}px, 0)` })),
+        { duration, easing: 'linear', fill: 'forwards' },
+      )
+      return animation.finished.then(() => cleanup?.(), () => cleanup?.())
+    }
+    return drop
+  })
 
   function handleDragStart(event: DragStartEvent) {
     setDraggedId(String(event.active.id))
+    trackPointer()
     // The long press worked: a short tick where the Vibration API exists (Android).
     if (event.activatorEvent.type === 'touchstart') navigator.vibrate?.(10)
   }
 
   function handleDragEnd({ active, over, delta, activatorEvent }: DragEndEvent) {
+    stopTracking.current?.()
     setDraggedId(null)
     // Touch has no double-click: a long press released without moving renames a header or edits a task.
     const isTouch = activatorEvent.type === 'touchstart'
@@ -301,6 +345,20 @@ export function Board({ board, onRequestDeleteCategory, onRequestClearDone, onRe
     )
   }
 
+  // One pill slides under the picked tab (a transition, so a second pick redirects it mid-way).
+  // Measured on every render: names and counts change the tabs' widths. Placed without motion the first time, then animated (data-placed, set a frame later).
+  const tabsRef = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const list = tabsRef.current
+    const tab = list?.querySelector<HTMLElement>('button[aria-pressed="true"]')
+    if (!list || !tab) return
+    list.style.setProperty('--x', `${tab.offsetLeft}px`)
+    list.style.setProperty('--y', `${tab.offsetTop}px`)
+    list.style.setProperty('--w', `${tab.offsetWidth}px`)
+    list.style.setProperty('--h', `${tab.offsetHeight}px`)
+    if (!list.hasAttribute('data-placed')) requestAnimationFrame(() => list.setAttribute('data-placed', ''))
+  })
+
   return (
     <DndContext
       sensors={sensors}
@@ -309,11 +367,15 @@ export function Board({ board, onRequestDeleteCategory, onRequestClearDone, onRe
       measuring={{ droppable: { strategy: MeasuringStrategy.Always } }}
       onDragStart={handleDragStart}
       onDragEnd={handleDragEnd}
-      onDragCancel={() => setDraggedId(null)}
+      onDragCancel={() => {
+        stopTracking.current?.()
+        setDraggedId(null)
+      }}
     >
       {focused && (
         <nav className="focus-tabs" aria-label="Categories">
-          <div className="focus-tabs-list">
+          <div className="focus-tabs-list" ref={tabsRef}>
+            <span className="focus-thumb" aria-hidden="true" />
             {categories.map((c) => (
               <button key={c.id} type="button" aria-pressed={c.id === focused} onClick={() => onFocus(c.id)}>
                 <span className="cat-dot" style={{ background: categoryColor(c) }} aria-hidden="true" />
@@ -340,8 +402,8 @@ export function Board({ board, onRequestDeleteCategory, onRequestClearDone, onRe
             followSelection={follow}
             slot={column.isDone || focused ? undefined : index}
             slotIdle={draggedIndex !== -1 && (index === draggedIndex || index === draggedIndex + 1)}
-            // --i: column rank, for the cascading entrance.
-            style={{ '--i': index } as CSSProperties}
+            // --i: column rank, for the cascading entrance. The name pairs the column across focus mode's view transition.
+            style={{ '--i': index, viewTransitionName: `col-${column.id}` } as CSSProperties}
             header={
               <>
                 {renamingId === column.id ? (

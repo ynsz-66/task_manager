@@ -137,6 +137,12 @@ button.ghost:hover {
 }
 
 /* A toggle that is on (Dashboard shown): stays filled. */
+.theme-toggle {
+  display: inline-grid;
+  place-items: center;
+  padding-inline: 0.625rem;
+}
+
 button.ghost[aria-pressed='true'] {
   background: var(--fill);
 }
@@ -195,6 +201,7 @@ button.ghost[aria-pressed='true'] {
 }
 
 .focus-tabs-list {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   gap: 0.125rem;
@@ -204,6 +211,7 @@ button.ghost[aria-pressed='true'] {
 }
 
 .focus-tabs-list button {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
@@ -215,9 +223,40 @@ button.ghost[aria-pressed='true'] {
 }
 
 .focus-tabs-list button[aria-pressed='true'] {
+  font-weight: 600;
+}
+
+/* Segmented control's thumb: one pill moved under the picked tab (Board.tsx sets --x/--y/--w/--h).
+   Under reduced motion it jumps (duration × --motion = 0). */
+.focus-thumb {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--w, 0);
+  height: var(--h, 0);
+  transform: translate(var(--x, 0), var(--y, 0));
+  border-radius: 999px;
   background: var(--panel);
   box-shadow: 0 1px 3px color-mix(in srgb, var(--shadow) 60%, transparent);
-  font-weight: 600;
+}
+
+.focus-tabs-list[data-placed] .focus-thumb {
+  transition-property: transform, width, height;
+  transition-duration: calc(var(--spring-t) * var(--motion));
+  transition-timing-function: var(--spring);
+}
+
+/* Focus mode's view transition (App.tsx changeFocus): columns morph between the two layouts on the default spring.
+   Under reduced motion the boxes don't travel, only the cross-fade remains. */
+::view-transition-group(*) {
+  animation-duration: 0.3s;
+  animation-timing-function: var(--spring);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*) {
+    animation: none;
+  }
 }
 
 /* Columns cascade in: --i (index) set as an inline style by Board.tsx. */
@@ -583,6 +622,36 @@ button.ghost[aria-pressed='true'] {
   .actions {
     grid-template-rows: 1fr;
     opacity: 1;
+  }
+
+  /* Always open on touch: no clipping, so the enlarged hit areas below stay tappable. */
+  .actions-inner {
+    overflow: visible;
+  }
+}
+
+/* Touch: 44 pt hit areas (Apple HIG) around the small controls, with the same look and layout. */
+@media (pointer: coarse) {
+  :is(.col-add, .col-focus, .col-delete, .actions button, .check) {
+    position: relative;
+  }
+
+  :is(.col-add, .col-focus, .col-delete)::before {
+    content: '';
+    position: absolute;
+    inset: -0.5rem;
+  }
+
+  .actions button::before {
+    content: '';
+    position: absolute;
+    inset: -0.875rem -0.625rem;
+  }
+
+  .check::before {
+    content: '';
+    position: absolute;
+    inset: -0.75rem;
   }
 }
 

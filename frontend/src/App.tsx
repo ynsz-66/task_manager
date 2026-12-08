@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import type { Category } from './types'
 import { DEFAULT_CATEGORY_NAME } from './constants'
 import { clearedCategoryIds, clearedDoneIds, useBoard } from './hooks/useBoard'
@@ -28,6 +29,12 @@ function App() {
   const hideHeaderRef = useRef<(() => void) | null>(null)
   const headerHidden = useHideOnScroll(headerRef, hideHeaderRef)
 
+  // Focus mode morphs: the browser animates each column from its old box to its new one (App.css ::view-transition).
+  function changeFocus(id: string | null) {
+    if (!('startViewTransition' in document)) return setFocus(id)
+    document.startViewTransition(() => flushSync(() => setFocus(id)))
+  }
+
   // Confirm only if the category has tasks (they will be moved to Other).
   function requestDeleteCategory(id: string) {
     const category = categories.find((c) => c.id === id)
@@ -53,8 +60,29 @@ function App() {
             <button type="button" className="ghost" onClick={() => setShowHelp(true)} aria-label="Keyboard shortcuts">
               ?
             </button>
-            <button type="button" className="ghost" onClick={toggleTheme}>
-              {theme === 'dark' ? 'Light' : 'Dark'}
+            <button
+              type="button"
+              className="ghost theme-toggle"
+              onClick={toggleTheme}
+              aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+              title={theme === 'dark' ? 'Light mode' : 'Dark mode'}
+            >
+              {/* The icon shows the mode a click leads to: sun in dark mode, moon in light mode. */}
+              {theme === 'dark' ? (
+                <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
+                  <circle cx="10" cy="10" r="3.5" fill="currentColor" />
+                  <path
+                    d="M10 1.5v2M10 16.5v2M1.5 10h2M16.5 10h2M4 4l1.4 1.4M14.6 14.6L16 16M4 16l1.4-1.4M14.6 5.4L16 4"
+                    stroke="currentColor"
+                    strokeWidth="1.6"
+                    strokeLinecap="round"
+                  />
+                </svg>
+              ) : (
+                <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
+                  <path d="M16.5 12.2A7 7 0 0 1 7.8 3.5a7 7 0 1 0 8.7 8.7z" fill="currentColor" />
+                </svg>
+              )}
             </button>
             <button type="button" className="ghost" onClick={logout}>
               Log out
@@ -87,7 +115,7 @@ function App() {
         onRequestNewCategory={() => categoryInputRef.current?.focus()}
         onToggleTheme={toggleTheme}
         focusId={focusId}
-        onFocus={setFocus}
+        onFocus={changeFocus}
         selectRef={selectTaskRef}
       />
 
