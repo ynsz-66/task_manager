@@ -21,6 +21,8 @@ export type Command =
   | 'stats'
   | 'newCategory'
   | 'palette'
+  | 'focus'
+  | 'leaveFocus'
 
 // `e.key`, not `e.code`: the character typed, whatever the keyboard layout.
 const COMMANDS: Record<string, Command> = {
@@ -44,6 +46,7 @@ const COMMANDS: Record<string, Command> = {
   '?': 'help',
   s: 'stats',
   c: 'newCategory',
+  f: 'focus',
 }
 const MOTIONS = new Set<string>(['h', 'j', 'k', 'l', 'gg', 'G'])
 /** Time allowed between the two keys of `dd` / `gg`. */
@@ -91,7 +94,8 @@ export function useKeyboardNav(columns: NavColumn[], onCommand: (command: Comman
       }
 
       if (key === 'Escape') {
-        if (!selection) return
+        // A first Escape clears the selection, the next one leaves focus mode.
+        if (!selection) return onCommand('leaveFocus', null)
         setStored(null)
         if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
         return

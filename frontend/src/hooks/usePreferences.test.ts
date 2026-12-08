@@ -38,4 +38,15 @@ describe('usePreferences', () => {
     expect(localStorage.getItem('theme')).toBe('dark')
     expect(document.documentElement.dataset.theme).toBe('dark')
   })
+
+  it('focuses a category, persists it, and clears it', () => {
+    const { result } = renderHook(() => usePreferences())
+    expect(result.current.focusId).toBeNull()
+    act(() => result.current.setFocus('a'))
+    expect(result.current.focusId).toBe('a')
+    expect(localStorage.getItem('focus')).toBe('a')
+    expect(renderHook(() => usePreferences()).result.current.focusId).toBe('a')
+    act(() => result.current.setFocus(null))
+    expect(localStorage.getItem('focus')).toBeNull()
+  })
 })

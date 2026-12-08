@@ -15,7 +15,7 @@ import { logout } from './auth/session'
 import './App.css'
 
 function App() {
-  const { theme, toggleTheme, showDashboard, toggleDashboard } = usePreferences()
+  const { theme, toggleTheme, showDashboard, toggleDashboard, focusId, setFocus } = usePreferences()
   const board = useBoard()
   const { tasks, categories, error } = board
   const [categoryToDelete, setCategoryToDelete] = useState<Category | null>(null)
@@ -86,6 +86,8 @@ function App() {
         // The header reveals itself while its field has the focus (.top:focus-within).
         onRequestNewCategory={() => categoryInputRef.current?.focus()}
         onToggleTheme={toggleTheme}
+        focusId={focusId}
+        onFocus={setFocus}
         selectRef={selectTaskRef}
       />
 

@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
-import { loadDashboard, loadTheme, saveDashboard, saveTheme, type Theme } from '../services/localStorage'
+import { loadDashboard, loadFocus, loadTheme, saveDashboard, saveFocus, saveTheme, type Theme } from '../services/localStorage'
 
 export function usePreferences() {
   const [theme, setTheme] = useState<Theme>(loadTheme)
   const [showDashboard, setShowDashboard] = useState(loadDashboard)
+  const [focusId, setFocusId] = useState(loadFocus)
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme
@@ -20,5 +21,11 @@ export function usePreferences() {
     setShowDashboard(!showDashboard)
   }
 
-  return { theme, toggleTheme, showDashboard, toggleDashboard }
+  /** Shows one category alone (focus mode), or the whole board with null. */
+  function setFocus(id: string | null) {
+    saveFocus(id)
+    setFocusId(id)
+  }
+
+  return { theme, toggleTheme, showDashboard, toggleDashboard, focusId, setFocus }
 }

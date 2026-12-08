@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
 import { flushSync } from 'react-dom'
 import {
   closestCenter,
@@ -62,11 +62,14 @@ interface BoardProps {
   onRequestStats: () => void
   onRequestNewCategory: () => void
   onToggleTheme: () => void
+  /** Category shown alone (focus mode), or null for the whole board. */
+  focusId?: string | null
+  onFocus?: (id: string | null) => void
   /** Filled with selectTask, so a task picked outside the board (dashboard) gets selected and scrolled to. */
   selectRef?: RefObject<((id: string) => void) | null>
 }
 
-export function Board({ board, onRequestDeleteCategory, onRequestClearDone, onRequestClearCategory, onRequestHelp, onRequestStats, onRequestNewCategory, onToggleTheme, selectRef }: BoardProps) {
+export function Board({ board, onRequestDeleteCategory, onRequestClearDone, onRequestClearCategory, onRequestHelp, onRequestStats, onRequestNewCategory, onToggleTheme, focusId = null, onFocus = () => {}, selectRef }: BoardProps) {
   const { tasks, categories, freshId, editingId, leavingId } = board
   const [draggedId, setDraggedId] = useState<string | null>(null)
   // Column or task whose add-task field is open (ids are unique across both).
@@ -119,7 +122,9 @@ export function Board({ board, onRequestDeleteCategory, onRequestClearDone, onRe
   const draggedIndex = categories.findIndex((c) => c.id === draggedId)
   const draggedCategory = categories[draggedIndex]
 
-  const columns = [
+  // A stored focus on a deleted category shows the whole board.
+  const focused = categories.some((c) => c.id === focusId) ? focusId : null
+  const allColumns = [
     ...categories.map((category) => ({
       id: category.id,
       name: category.name,
@@ -129,10 +134,23 @@ export function Board({ board, onRequestDeleteCategory, onRequestClearDone, onRe
     })),
     { id: DONE_COLUMN_ID, name: 'Done', isDone: true, movable: false, tasks: sorted.filter((t) => isRoot(t) && t.done) },
   ]
+  const columns = focused ? allColumns.filter((c) => c.id === focused) : allColumns
 
   const { selection, follow, selectTask, selectColumn, releaseTask } = useKeyboardNav(navColumns(columns, sorted, leavingId), runCommand)
+  // A task picked outside the focused category: focus moves to its category, and it is selected once rendered there.
+  const pendingSelect = useRef<string | null>(null)
   useEffect(() => {
-    if (selectRef) selectRef.current = selectTask
+    const pending = pendingSelect.current
+    pendingSelect.current = null
+    if (pending) selectTask(pending)
+    if (!selectRef) return
+    selectRef.current = (id) => {
+      const category = tasks.find((t) => t.id === id)?.category
+      if (focused && category && category !== focused) {
+        pendingSelect.current = id
+        onFocus(category)
+      } else selectTask(id)
+    }
   })
 
   /** A key from useKeyboardNav, on the selected task or column. */
@@ -144,10 +162,13 @@ export function Board({ board, onRequestDeleteCategory, onRequestClearDone, onRe
     if (command === 'palette') return setPaletteOpen(true)
     if (command === 'newCategory') return onRequestNewCategory()
     if (command === 'undo') return board.undoDelete()
+    if (command === 'focus') return focused ? onFocus(null) : column && !column.isDone && onFocus(column.id)
+    if (command === 'leaveFocus') return focused && onFocus(null)
     if (command === 'add') return column && !column.isDone && setAddingIn(column.id)
     if (command === 'rename') return column?.movable && setRenamingId(column.id)
     if (command === 'moveColumnLeft' || command === 'moveColumnRight') {
-      if (!column?.movable) return
+      // Alone on screen, the category has no neighbour to swap with.
+      if (!column?.movable || focused) return
       const index = columns.indexOf(column)
       // Slots are the gaps before each column: one back, or past the next one (Other stays last).
       const left = command === 'moveColumnLeft'
@@ -214,8 +235,10 @@ export function Board({ board, onRequestDeleteCategory, onRequestClearDone, onRe
         )
       }
     }
-    if (column && !column.isDone) items.push(command('add', 'New task', 'o', column.name))
-    if (column?.movable) {
+    if (column && !column.isDone) {
+      items.push(command('add', 'New task', 'o', column.name), command('focus', focused ? 'Back to the board' : 'Focus on the category', 'f', column.name))
+    }
+    if (column?.movable && !focused) {
       items.push(
         command('rename', 'Rename the category', 'r', column.name),
         command('moveColumnLeft', 'Move the category left', '⌃H', column.name),
@@ -228,8 +251,10 @@ export function Board({ board, onRequestDeleteCategory, onRequestClearDone, onRe
       { id: 'theme', label: 'Toggle the theme', run: onToggleTheme },
       { id: 'stats', label: 'Show/hide dashboard', keys: 's', run: onRequestStats },
       { id: 'help', label: 'Keyboard shortcuts', keys: '?', run: onRequestHelp },
-      ...columns.map((c) => ({ id: `col-${c.id}`, label: 'Go to category', detail: c.name, run: () => selectColumn(c.id) })),
-      ...sorted.map((t) => ({ id: `task-${t.id}`, label: 'Go to task', detail: t.title, run: () => selectTask(t.id) })),
+      ...(focused
+        ? categories.map((c) => ({ id: `col-${c.id}`, label: 'Focus on category', detail: c.name, run: () => onFocus(c.id) }))
+        : columns.map((c) => ({ id: `col-${c.id}`, label: 'Go to category', detail: c.name, run: () => selectColumn(c.id) }))),
+      ...sorted.filter((t) => !focused || t.category === focused).map((t) => ({ id: `task-${t.id}`, label: 'Go to task', detail: t.title, run: () => selectTask(t.id) })),
     )
     return items
   }
@@ -286,17 +311,34 @@ export function Board({ board, onRequestDeleteCategory, onRequestClearDone, onRe
       onDragEnd={handleDragEnd}
       onDragCancel={() => setDraggedId(null)}
     >
-      <main className={draggedCategory ? 'board moving-col' : 'board'}>
+      {focused && (
+        <nav className="focus-tabs" aria-label="Categories">
+          <div className="focus-tabs-list">
+            {categories.map((c) => (
+              <button key={c.id} type="button" aria-pressed={c.id === focused} onClick={() => onFocus(c.id)}>
+                <span className="cat-dot" style={{ background: categoryColor(c) }} aria-hidden="true" />
+                {c.name}
+                <span className="count">{tasks.filter((t) => isRoot(t) && t.category === c.id && !t.done).length}</span>
+              </button>
+            ))}
+          </div>
+          <button type="button" className="ghost" onClick={() => onFocus(null)}>
+            Board
+          </button>
+        </nav>
+      )}
+      <main className={['board', draggedCategory && 'moving-col', focused && 'focused'].filter(Boolean).join(' ')}>
         {columns.map((column, index) => (
           <Column
             key={column.id}
             id={column.id}
             isDone={column.isDone}
-            movable={column.movable}
+            // Alone on screen, the column has nowhere to be dropped.
+            movable={column.movable && !focused}
             isSelected={selection?.column === column.id && !selection.task}
             holdsSelection={selection?.column === column.id}
             followSelection={follow}
-            slot={column.isDone ? undefined : index}
+            slot={column.isDone || focused ? undefined : index}
             slotIdle={draggedIndex !== -1 && (index === draggedIndex || index === draggedIndex + 1)}
             // --i: column rank, for the cascading entrance.
             style={{ '--i': index } as CSSProperties}
@@ -351,6 +393,19 @@ export function Board({ board, onRequestDeleteCategory, onRequestClearDone, onRe
                     >
                       <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
                         <path d="M8 3v10M3 8h10" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+                      </svg>
+                    </button>
+                  )}
+                  {!column.isDone && !focused && (
+                    <button
+                      type="button"
+                      className="col-focus"
+                      onClick={() => onFocus(column.id)}
+                      aria-label={`Focus on ${column.name}`}
+                      title="Focus (f)"
+                    >
+                      <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                        <path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
                       </svg>
                     </button>
                   )}

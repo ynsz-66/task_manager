@@ -179,6 +179,47 @@ button.ghost[aria-pressed='true'] {
   align-items: start;
 }
 
+/* Focus mode: the one category as a centered page, the others as tabs above it. */
+.board.focused {
+  grid-template-columns: minmax(0, 48rem);
+  justify-content: center;
+}
+
+.focus-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 1.5rem 0.25rem;
+}
+
+.focus-tabs-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.125rem;
+  padding: 0.1875rem;
+  border-radius: 999px;
+  background: var(--fill);
+}
+
+.focus-tabs-list button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.4375rem 0.875rem;
+  border-radius: 999px;
+  color: var(--text);
+  background: transparent;
+  font-weight: 500;
+}
+
+.focus-tabs-list button[aria-pressed='true'] {
+  background: var(--panel);
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--shadow) 60%, transparent);
+  font-weight: 600;
+}
+
 /* Columns cascade in: --i (index) set as an inline style by Board.tsx. */
 .col {
   position: relative;
@@ -244,6 +285,7 @@ button.ghost[aria-pressed='true'] {
 
 /* Small icon buttons of the header share one look: muted glyph, filled circle on hover. */
 .col-add,
+.col-focus,
 .col-delete {
   display: inline-grid;
   place-items: center;
@@ -260,6 +302,7 @@ button.ghost[aria-pressed='true'] {
 }
 
 .col-add:hover,
+.col-focus:hover,
 .col-delete:hover {
   background: var(--fill);
   filter: none;
@@ -292,7 +335,7 @@ button.ghost[aria-pressed='true'] {
 
 /* Hover-only buttons leave the room to the title: out of the layout until the column is hovered or holds the focus. */
 @media (hover: hover) {
-  .col:not(:hover, :focus-within) :is(.col-delete, .col-clear) {
+  .col:not(:hover, :focus-within) :is(.col-delete, .col-clear, .col-focus) {
     display: none;
   }
 }

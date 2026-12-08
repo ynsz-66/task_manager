@@ -32,3 +32,23 @@ export function saveDashboard(shown: boolean) {
     // Storage unavailable: the choice stays valid for the session.
   }
 }
+
+const FOCUS_KEY = 'focus'
+
+/** Category shown alone (focus mode), or null for the whole board. */
+export function loadFocus(): string | null {
+  try {
+    return localStorage.getItem(FOCUS_KEY)
+  } catch {
+    return null
+  }
+}
+
+export function saveFocus(id: string | null) {
+  try {
+    if (id) localStorage.setItem(FOCUS_KEY, id)
+    else localStorage.removeItem(FOCUS_KEY)
+  } catch {
+    // Storage unavailable: the choice stays valid for the session.
+  }
+}

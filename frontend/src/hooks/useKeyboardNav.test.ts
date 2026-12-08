@@ -39,6 +39,17 @@ describe('useKeyboardNav', () => {
     expect(result.current.selection).toBeNull()
   })
 
+  it('sends focus on f, and leaveFocus on Escape once nothing is selected', () => {
+    const { onCommand } = renderNav()
+    press('j')
+    press('f')
+    expect(onCommand).toHaveBeenLastCalledWith('focus', { column: 'a', task: 't1', index: 0 })
+    press('Escape')
+    expect(onCommand).not.toHaveBeenCalledWith('leaveFocus', null)
+    press('Escape')
+    expect(onCommand).toHaveBeenLastCalledWith('leaveFocus', null)
+  })
+
   it('sends commands with the selection', () => {
     const { onCommand } = renderNav()
     press('j')

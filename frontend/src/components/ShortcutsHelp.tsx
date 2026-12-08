@@ -16,10 +16,11 @@ const SHORTCUTS: [keys: string[], action: string][] = [
   [['H', 'L'], 'Move to the previous / next column'],
   [['⌃H', '⌃L'], 'Move the category left / right (Ctrl)'],
   [['>', '<'], 'Nest under the task above / take out one level'],
+  [['f'], 'Focus on the category / back to the board'],
   [['c'], 'New category'],
   [['s'], 'Show/hide dashboard'],
   [['⌘K'], 'Command palette (Ctrl+K)'],
-  [['Esc'], 'Clear the selection'],
+  [['Esc'], 'Clear the selection, then leave focus'],
 ]
 
 // Keyboard shortcuts pop-up (native <dialog>, same pattern and styles as Modal).

@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import type { Board as BoardState } from '../hooks/useBoard'
 import type { Category, Task } from '../types'
@@ -53,7 +53,7 @@ function fakeBoard(tasks: Task[]) {
   }
 }
 
-function renderBoard(tasks = initialTasks) {
+function renderBoard(tasks = initialTasks, focusId: string | null = null) {
   const board = fakeBoard(tasks)
   const callbacks = {
     onRequestDeleteCategory: vi.fn(),
@@ -63,10 +63,11 @@ function renderBoard(tasks = initialTasks) {
     onRequestStats: vi.fn(),
     onRequestNewCategory: vi.fn(),
     onToggleTheme: vi.fn(),
+    onFocus: vi.fn(),
   }
-  const view = render(<Board board={board as unknown as BoardState} {...callbacks} />)
+  const view = render(<Board board={board as unknown as BoardState} focusId={focusId} {...callbacks} />)
   const rerender = (next: Task[], leavingId: string | null = null) => {
-    view.rerender(<Board board={{ ...board, tasks: next, leavingId } as unknown as BoardState} {...callbacks} />)
+    view.rerender(<Board board={{ ...board, tasks: next, leavingId } as unknown as BoardState} focusId={focusId} {...callbacks} />)
   }
   return { board, callbacks, rerender }
 }
@@ -425,5 +426,63 @@ describe('Board keyboard: palette', () => {
     fireEvent.change(input, { target: { value: 'go to task three' } })
     fireEvent.keyDown(input, { key: 'Enter' })
     expect(selectedTitle()).toBe('three')
+  })
+})
+
+describe('Board focus mode', () => {
+  const columnNames = () => [...document.querySelectorAll('.col h2')].map((h) => h.textContent)
+
+  it('f focuses the selected category', () => {
+    const { callbacks } = renderBoard()
+    press('j', 'l', 'f')
+    expect(callbacks.onFocus).toHaveBeenCalledWith('b')
+  })
+
+  it('shows the focused category alone, with a tab per category', () => {
+    const { callbacks } = renderBoard(initialTasks, 'b')
+    expect(columnNames()).toEqual(['B'])
+    fireEvent.click(within(screen.getByRole('navigation', { name: 'Categories' })).getByText('A'))
+    expect(callbacks.onFocus).toHaveBeenCalledWith('a')
+    fireEvent.click(screen.getByRole('button', { name: 'Board' }))
+    expect(callbacks.onFocus).toHaveBeenLastCalledWith(null)
+  })
+
+  it('a second Escape leaves focus mode; a deleted focused category shows the whole board', () => {
+    const { callbacks } = renderBoard(initialTasks, 'a')
+    press('j', 'Escape')
+    expect(callbacks.onFocus).not.toHaveBeenCalled()
+    press('Escape')
+    expect(callbacks.onFocus).toHaveBeenCalledWith(null)
+    cleanup()
+    renderBoard(initialTasks, 'gone')
+    expect(columnNames()).toEqual(['A', 'B', 'C', 'Other', 'Done'])
+  })
+
+  it('a task picked outside the focused category (dashboard) moves the focus there and selects it', () => {
+    const board = fakeBoard(initialTasks)
+    const selectRef: { current: ((id: string) => void) | null } = { current: null }
+    const onFocus = vi.fn()
+    const props = {
+      board: board as unknown as BoardState,
+      onRequestDeleteCategory: vi.fn(),
+      onRequestClearDone: vi.fn(),
+      onRequestClearCategory: vi.fn(),
+      onRequestHelp: vi.fn(),
+      onRequestStats: vi.fn(),
+      onRequestNewCategory: vi.fn(),
+      onToggleTheme: vi.fn(),
+      onFocus,
+      selectRef,
+    }
+    const view = render(<Board {...props} focusId="a" />)
+    act(() => selectRef.current?.('t3'))
+    expect(onFocus).toHaveBeenCalledWith('b')
+    view.rerender(<Board {...props} focusId="b" />)
+    expect(selectedTitle()).toBe('three')
+  })
+
+  it('the focused column header does not drag', () => {
+    renderBoard(initialTasks, 'a')
+    expect(document.querySelector('.col.movable')).toBeNull()
   })
 })
