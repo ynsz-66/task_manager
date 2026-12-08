@@ -180,15 +180,29 @@ button.ghost[aria-pressed='true'] {
   /* Bottom room so the undo toast never covers the last task. */
   padding: 0.5rem 1.5rem 7rem;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  /* At most 3 columns in view; the rest sit to the right, reached by scrolling. */
+  grid-auto-flow: column;
+  grid-auto-columns: calc((100% - 2rem) / 3);
   gap: 1rem;
   align-items: start;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scroll-padding-inline: 1.5rem;
+  /* No visible bar: scroll with the trackpad, Shift + wheel, or h/l. */
+  scrollbar-width: none;
+}
+
+.board > .col {
+  scroll-snap-align: start;
 }
 
 /* Focus mode: the one category as a centered page, the others as tabs above it. */
 .board.focused {
+  grid-auto-flow: row;
+  grid-auto-columns: auto;
   grid-template-columns: minmax(0, 48rem);
   justify-content: center;
+  overflow-x: visible;
 }
 
 .focus-tabs {
@@ -1126,7 +1140,10 @@ button.danger {
   }
 
   .board {
+    grid-auto-flow: row;
+    grid-auto-columns: auto;
     grid-template-columns: 1fr;
+    overflow-x: visible;
   }
 
   /* Stacked columns: the slot lies in the gap above. */
