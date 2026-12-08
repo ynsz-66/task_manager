@@ -11,6 +11,9 @@ interface EditFormProps {
   onCancel: () => void
 }
 
+// Swatch order: ⌥1 = no flag, ⌥2…⌥6 = the colors, left to right.
+const FLAG_CHOICES = [null, ...FLAGS]
+
 export function EditForm({ task, onSave, onCancel }: EditFormProps) {
   const [title, setTitle] = useState(task.title)
   const initialDue = task.dueDate ? toLocalInput(task.dueDate) : ''
@@ -37,6 +40,13 @@ export function EditForm({ task, onSave, onCancel }: EditFormProps) {
       className="edit"
       onSubmit={handleSubmit}
       onKeyDown={(e) => {
+        // ⌥1–6 picks a flag while typing; e.code is the physical key, so it works on AZERTY too.
+        const digit = e.altKey && /^(?:Digit|Numpad)([1-6])$/.exec(e.code)
+        if (digit) {
+          e.preventDefault()
+          setFlag(FLAG_CHOICES[Number(digit[1]) - 1])
+          return
+        }
         if (e.key !== 'Escape') return
         // Keeps the board from also clearing the selection (Escape on a button).
         e.preventDefault()
@@ -60,8 +70,8 @@ export function EditForm({ task, onSave, onCancel }: EditFormProps) {
         )}
       </div>
       <fieldset className="edit-flag">
-        <legend>Flag</legend>
-        {[null, ...FLAGS].map((color) => (
+        <legend>Flag ⌥1–6</legend>
+        {FLAG_CHOICES.map((color, i) => (
           <input
             key={color ?? 'none'}
             type="radio"
@@ -71,6 +81,7 @@ export function EditForm({ task, onSave, onCancel }: EditFormProps) {
             checked={flag === color}
             onChange={() => setFlag(color)}
             aria-label={color ? `Flag ${color}` : 'No flag'}
+            title={`${color ? color[0].toUpperCase() + color.slice(1) : 'No flag'} (⌥${i + 1})`}
           />
         ))}
       </fieldset>

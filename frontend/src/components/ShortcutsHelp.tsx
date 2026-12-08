@@ -9,6 +9,7 @@ const SHORTCUTS: [keys: string[], action: string][] = [
   [['o'], 'New task in the column'],
   [['a'], 'New subtask'],
   [['i', 'Enter'], 'Edit the title'],
+  [['⌥1', '…', '⌥6'], 'While editing: no flag, yellow, blue, red, green, purple'],
   [['r'], 'Rename the category'],
   [['dd'], 'Delete'],
   [['u'], 'Undo the delete'],

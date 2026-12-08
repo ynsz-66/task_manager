@@ -43,6 +43,22 @@ describe('EditForm', () => {
     expect(second.onSave).toHaveBeenLastCalledWith({ flag: null })
   })
 
+  it('picks the flag with ⌥1–6 from the title, plain digits stay text', () => {
+    const { onSave, save } = setup({ flag: 'red' })
+    const title = screen.getByLabelText('Edit the task')
+    fireEvent.keyDown(title, { key: '3', code: 'Digit3' })
+    expect((screen.getByLabelText('Flag red') as HTMLInputElement).checked).toBe(true)
+    fireEvent.keyDown(title, { key: '£', code: 'Digit3', altKey: true })
+    expect((screen.getByLabelText('Flag blue') as HTMLInputElement).checked).toBe(true)
+    save()
+    expect(onSave).toHaveBeenLastCalledWith({ flag: 'blue' })
+    cleanup()
+    const second = setup({ flag: 'red' })
+    fireEvent.keyDown(screen.getByLabelText('Edit the task'), { key: '¡', code: 'Digit1', altKey: true })
+    second.save()
+    expect(second.onSave).toHaveBeenLastCalledWith({ flag: null })
+  })
+
   it('cancels with Escape from any field', () => {
     const { onSave, onCancel } = setup()
     fireEvent.keyDown(screen.getByLabelText('Edit the task'), { key: 'Escape' })
