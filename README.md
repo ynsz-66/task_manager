@@ -47,6 +47,9 @@ The website requires logging in (single account, no sign-up); the MCP server aut
 - Reorder tasks within a list or across columns
 - Checking a task checks its whole subtree; a `Done` column collects finished tasks
 - Due dates, with a push notification on your phone when a task is due ([ntfy](#reminders-ntfy))
+- Color flags on tasks (yellow, blue, red, green, purple)
+- Keyboard first: Vim-style navigation, `⌘K` command palette, press `?` for every shortcut
+- Focus mode (`f`): one category full width; otherwise 3 columns in view, the rest scroll sideways
 - Light / dark theme, mobile friendly
 
 ### MCP tools
@@ -54,11 +57,12 @@ The website requires logging in (single account, no sign-up); the MCP server aut
 | Tool | Purpose |
 |---|---|
 | `get_tasks` | List tasks |
-| `create_task` | Create a task or a subtask |
-| `update_task` | Rename, check, change category, move, reorder |
+| `create_task` | Create a task or a subtask, with an optional due date and flag |
+| `update_task` | Rename, check, flag, change category, move, reorder |
 | `delete_task` | Delete a task and its subtasks |
 | `get_categories` / `update_category` | List, rename, reorder categories |
 | `get_category_task` / `delete_category_task` | A category's tasks, clear a category |
+| `get_stats` | Completion stats over the last days |
 
 ## Project structure
 
@@ -244,6 +248,8 @@ With the back end running:
 ```bash
 scripts/test-api.sh                  # Postman collections (API + MCP), needs the Postman CLI and mongosh
 npm --prefix frontend test           # Vitest
+npm --prefix backend test            # node:test (auth, logger)
+(cd mcp && .venv/bin/python -m unittest)   # MCP client
 npm --prefix backend run typecheck
 ```
 
