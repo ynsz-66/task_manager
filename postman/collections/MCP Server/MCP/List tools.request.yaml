@@ -31,6 +31,14 @@ scripts:
       })
       pm.test('optional params', () => {
         pm.expect(byName.create_task.inputSchema.properties.category.default).to.eql('Other')
-        pm.expect(byName.update_task.inputSchema.properties).to.have.all.keys('task_id', 'title', 'category', 'done', 'parent_id', 'position', 'due_date', 'clear_due_date')
+        pm.expect(byName.update_task.inputSchema.properties).to.have.all.keys('task_id', 'title', 'category', 'done', 'parent_id', 'position', 'due_date', 'clear_due_date', 'flag', 'clear_flag')
+      })
+      pm.test('flag lists the 5 colors', () => {
+        const colors = ['yellow', 'blue', 'red', 'green', 'purple']
+        ;['create_task', 'update_task'].forEach((name) => {
+          const flag = byName[name].inputSchema.properties.flag
+          pm.expect(flag.anyOf.find((t) => t.enum).enum).to.have.members(colors)
+          pm.expect(flag.default).to.eql(null)
+        })
         pm.expect(byName.update_category.inputSchema.properties).to.have.all.keys('category_id', 'name', 'order')
       })

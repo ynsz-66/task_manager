@@ -1,0 +1,21 @@
+$kind: http-request
+order: 8400
+method: POST
+url: '{{baseUrl}}/tasks'
+headers:
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    { "title": "Postman flag", "category": "{{tempCategoryId}}", "flag": "green" }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      const task = pm.response.json()
+      pm.test('200 flag stored', () => {
+        pm.response.to.have.status(200)
+        pm.expect(task.flag).to.eql('green')
+      })
+      pm.collectionVariables.set('flagTaskId', task.id)

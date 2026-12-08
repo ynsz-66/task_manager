@@ -1,0 +1,19 @@
+$kind: http-request
+order: 8410
+method: POST
+url: '{{baseUrl}}/tasks'
+headers:
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    { "title": "Postman flag bad", "flag": "orange" }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('400 unknown flag color', () => {
+        pm.response.to.have.status(400)
+        pm.expect(pm.response.json().error).to.eql('flag must be one of yellow, blue, red, green, purple, or null')
+      })
