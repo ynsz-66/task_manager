@@ -39,7 +39,11 @@ export function useBoard() {
     if (!title) return false
     try {
       const task = await taskStorage.create(title, categoryId, parentId)
-      setTasks((prev) => [...prev, task])
+      // The backend puts the new task first and renumbers its siblings 1..n.
+      setTasks((prev) => {
+        const positions = new Map(listOf(prev, task).map((t, i) => [t.id, i + 1]))
+        return [...prev.map((t) => (positions.has(t.id) ? { ...t, position: positions.get(t.id)! } : t)), task]
+      })
       setFreshId(task.id)
       setError(null)
       return true

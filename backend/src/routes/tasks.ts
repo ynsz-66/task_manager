@@ -2,7 +2,7 @@ import { Router } from 'express'
 import mongoose from 'mongoose'
 import { log, logError } from '../logger.ts'
 import { CategoryModel, FALLBACK_CATEGORY } from '../models/category.ts'
-import { firstPosition, placeTask, subtreeIds, TaskModel } from '../models/task.ts'
+import { placeTask, subtreeIds, TaskModel } from '../models/task.ts'
 
 export const tasksRouter = Router()
 
@@ -57,7 +57,8 @@ tasksRouter.post('/', async (req, res) => {
         return
       }
       const fields = { category: parentTask.category, parent: parentTask._id }
-      const task = await TaskModel.create({ title, dueDate, ...fields, position: await firstPosition(fields) })
+      const task = await TaskModel.create({ title, dueDate, ...fields })
+      task.position = await placeTask(task, 0)
       log('INFO', 'created task')
       res.status(200).json(task)
       return
@@ -72,7 +73,8 @@ tasksRouter.post('/', async (req, res) => {
       return
     }
     const categoryId = category ?? fallback?._id
-    const task = await TaskModel.create({ title, dueDate, category: categoryId, position: await firstPosition({ category: categoryId }) })
+    const task = await TaskModel.create({ title, dueDate, category: categoryId })
+    task.position = await placeTask(task, 0)
     log('INFO', 'created task')
     res.status(200).json(task)
   } catch (err) {

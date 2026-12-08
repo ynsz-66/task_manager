@@ -13,10 +13,8 @@ scripts:
   - type: afterResponse
     language: text/javascript
     code: |-
-      pm.test('200 with a position', () => {
+      pm.test('200, created first at position 0', () => {
         pm.response.to.have.status(200)
-        pm.expect(pm.response.json().position).to.be.a('number')
+        pm.expect(pm.response.json().position).to.eql(0)
       })
-      pm.test('prepended before the previous one', () => pm.expect(pm.response.json().position).to.be.below(Number(pm.collectionVariables.get('reorderPos2'))))
       pm.collectionVariables.set('reorderId3', pm.response.json().id)
-      pm.collectionVariables.set('reorderPos3', pm.response.json().position)

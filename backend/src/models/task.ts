@@ -58,12 +58,6 @@ function siblingsOf(task: Omit<Placed, '_id'>) {
   return task.parent ? { parent: task.parent } : { parent: null, category: task.category }
 }
 
-/** Position before the first sibling (may be negative until the next renumbering). */
-export async function firstPosition(task: Omit<Placed, '_id'>) {
-  const first = await TaskModel.findOne(siblingsOf(task)).sort({ position: 1 })
-  return first ? first.position - 1 : 0
-}
-
 /** Puts the task at `index` among its siblings (at the end if undefined), renumbers them 0..n-1, returns its position. */
 export async function placeTask(task: Placed, index?: number) {
   const siblings = await TaskModel.find({ ...siblingsOf(task), _id: { $ne: task._id } }, { _id: 1 }).sort({ position: 1, createdAt: 1 })

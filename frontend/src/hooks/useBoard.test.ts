@@ -148,8 +148,8 @@ describe('moveCategory', () => {
 })
 
 describe('tasks', () => {
-  it('addTask appends the task', async () => {
-    const created = { id: 't3', title: 'new', category: 'a', done: false }
+  it('addTask puts the task first and shifts its siblings, like the backend', async () => {
+    const created = { id: 't3', title: 'new', category: 'a', done: false, parent: null, position: 0 }
     storage.create.mockResolvedValue(created)
 
     const asc = await renderBoard()
@@ -160,6 +160,7 @@ describe('tasks', () => {
     expect(ok).toBe(true)
     expect(storage.create).toHaveBeenCalledWith('new', 'a', undefined)
     expect(ids(asc.current.tasks)).toEqual(['t1', 't2', 't3'])
+    expect(asc.current.tasks.map((t) => t.position)).toEqual([1, 0, 0]) // t2 is in another category
     expect(asc.current.freshId).toBe('t3')
   })
 
