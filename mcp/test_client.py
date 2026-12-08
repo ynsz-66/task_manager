@@ -42,5 +42,26 @@ class CategoryNameTest(unittest.TestCase):
             client.create_task("Buy milk", category="Nope")
 
 
+class FlagTest(unittest.TestCase):
+    def test_flag_is_sent_and_cleared(self) -> None:
+        bodies: list[dict[str, object]] = []
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            bodies.append(json.loads(request.content))
+            return httpx.Response(200, json={})
+
+        client.http = httpx.Client(base_url="http://api/api", transport=httpx.MockTransport(handler))
+        client.create_task("Ship", parent_id="p1", flag="green")
+        client.update_task("t1", flag="red")
+        client.update_task("t1", clear_flag=True)
+        client.update_task("t1", title="Renamed")
+        self.assertEqual(bodies, [
+            {"title": "Ship", "parent": "p1", "flag": "green"},
+            {"flag": "red"},
+            {"flag": None},
+            {"title": "Renamed"},
+        ])
+
+
 if __name__ == "__main__":
     unittest.main()

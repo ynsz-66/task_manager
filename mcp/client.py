@@ -66,8 +66,11 @@ def create_task(
     category: str = "Other",
     parent_id: str | None = None,
     due_date: str | None = None,
+    flag: str | None = None,
 ) -> dict[str, Any]:
     due = {"dueDate": due_date} if due_date is not None else {}
+    if flag is not None:
+        due["flag"] = flag
     if parent_id is not None:
         response = http.post("/tasks", json={"title": title, "parent": parent_id, **due})
         raise_for_api_error(response)
@@ -86,6 +89,8 @@ def update_task(
     position: int | None = None,
     due_date: str | None = None,
     clear_due_date: bool = False,
+    flag: str | None = None,
+    clear_flag: bool = False,
 ) -> dict[str, Any]:
     category_id = None
     # Under a parent, the backend ignores the category.
@@ -98,6 +103,10 @@ def update_task(
         body["dueDate"] = None
     elif due_date is not None:
         body["dueDate"] = due_date
+    if clear_flag:
+        body["flag"] = None
+    elif flag is not None:
+        body["flag"] = flag
     response = http.patch(f"/tasks/{quote(task_id, safe='')}", json=body)
     raise_for_api_error(response)
     return response.json()

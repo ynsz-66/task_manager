@@ -18,6 +18,13 @@
   --cat-3: #c45f00;
   --cat-4: #c2185b;
   --cat-other: #8e8e93;
+  /* Task flags (Apple system colors), mixed at --flag-mix into a row tint. */
+  --flag-yellow: #ffcc00;
+  --flag-blue: #007aff;
+  --flag-red: #ff3b30;
+  --flag-green: #34c759;
+  --flag-purple: #af52de;
+  --flag-mix: 16%;
   /* Translucent material for floating chrome (header, toast, dialogs). */
   --material: rgba(242, 242, 247, 0.72);
   --check-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.5l2.6 2.6L12 5.5' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
@@ -60,6 +67,12 @@
   --cat-3: #ff9f0a;
   --cat-4: #ff375f;
   --cat-other: #98989d;
+  --flag-yellow: #ffd60a;
+  --flag-blue: #0a84ff;
+  --flag-red: #ff453a;
+  --flag-green: #30d158;
+  --flag-purple: #bf5af2;
+  --flag-mix: 22%;
   --material: rgba(0, 0, 0, 0.72);
   color-scheme: dark;
 }

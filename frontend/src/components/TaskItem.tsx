@@ -79,6 +79,7 @@ export function TaskItem({ task, categories, showCategory, isFresh, isEditing, i
       }}
       {...listeners}
       className={className}
+      data-flag={task.flag ?? undefined}
       tabIndex={isSelected ? 0 : -1}
       // A click on a subtask selects the subtask, not its parents too.
       onClick={(e) => {

@@ -9,7 +9,7 @@ import { api } from './api'
  * `parent`: null detaches a subtask, a task id moves the task under it (it takes that task's category).
  * `position`: index among the task's siblings; the backend shifts the others.
  */
-export type TaskChanges = Partial<Pick<Task, 'title' | 'category' | 'done' | 'parent' | 'position' | 'dueDate'>>
+export type TaskChanges = Partial<Pick<Task, 'title' | 'category' | 'done' | 'parent' | 'position' | 'dueDate' | 'flag'>>
 
 interface TaskStorage {
   /** Sorted by position (then creation date). */

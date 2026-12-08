@@ -2,7 +2,7 @@ import { Router } from 'express'
 import mongoose from 'mongoose'
 import { log, logError } from '../logger.ts'
 import { CategoryModel, FALLBACK_CATEGORY } from '../models/category.ts'
-import { placeTask, subtreeIds, TaskModel } from '../models/task.ts'
+import { FLAGS, placeTask, subtreeIds, TaskModel } from '../models/task.ts'
 
 export const tasksRouter = Router()
 
@@ -20,6 +20,13 @@ function isValidDueDate(value: unknown) {
   return value === undefined || value === null || (typeof value === 'string' && ISO_WITH_TZ.test(value) && !Number.isNaN(Date.parse(value)))
 }
 
+const FLAG_ERROR = `flag must be one of ${FLAGS.join(', ')}, or null`
+
+// undefined = not sent, null = not flagged.
+function isValidFlag(value: unknown) {
+  return value === undefined || value === null || (FLAGS as readonly unknown[]).includes(value)
+}
+
 // get task
 tasksRouter.get('/', async (_req, res) => {
   try {
@@ -33,7 +40,7 @@ tasksRouter.get('/', async (_req, res) => {
 
 // create task
 tasksRouter.post('/', async (req, res) => {
-  const { title, category, parent, dueDate } = req.body ?? {}
+  const { title, category, parent, dueDate, flag } = req.body ?? {}
 
   if (typeof title !== 'string' || title.trim() === '') {
     res.status(400).json({ error: 'title is required' })
@@ -47,6 +54,10 @@ tasksRouter.post('/', async (req, res) => {
     res.status(400).json({ error: DUE_DATE_ERROR })
     return
   }
+  if (!isValidFlag(flag)) {
+    res.status(400).json({ error: FLAG_ERROR })
+    return
+  }
 
   try {
     // A subtask always lives in its parent's category.
@@ -57,7 +68,7 @@ tasksRouter.post('/', async (req, res) => {
         return
       }
       const fields = { category: parentTask.category, parent: parentTask._id }
-      const task = await TaskModel.create({ title, dueDate, ...fields })
+      const task = await TaskModel.create({ title, dueDate, flag, ...fields })
       task.position = await placeTask(task, 0)
       log('INFO', 'created task')
       res.status(200).json(task)
@@ -73,7 +84,7 @@ tasksRouter.post('/', async (req, res) => {
       return
     }
     const categoryId = category ?? fallback?._id
-    const task = await TaskModel.create({ title, dueDate, category: categoryId })
+    const task = await TaskModel.create({ title, dueDate, flag, category: categoryId })
     task.position = await placeTask(task, 0)
     log('INFO', 'created task')
     res.status(200).json(task)
@@ -86,14 +97,14 @@ tasksRouter.post('/', async (req, res) => {
 // update task
 tasksRouter.patch('/:id', async (req, res) => {
   const { id } = req.params
-  const { title, category, done, parent, position, dueDate } = req.body ?? {}
+  const { title, category, done, parent, position, dueDate, flag } = req.body ?? {}
 
   if (!mongoose.isValidObjectId(id)) {
     res.status(400).json({ error: 'invalid id' })
     return
   }
-  if ([title, category, done, parent, position, dueDate].every((field) => field === undefined)) {
-    res.status(400).json({ error: 'nothing to update (title, category, done, parent, position or dueDate)' })
+  if ([title, category, done, parent, position, dueDate, flag].every((field) => field === undefined)) {
+    res.status(400).json({ error: 'nothing to update (title, category, done, parent, position, dueDate or flag)' })
     return
   }
   if (position !== undefined && !(Number.isInteger(position) && position >= 0)) {
@@ -116,6 +127,10 @@ tasksRouter.patch('/:id', async (req, res) => {
   }
   if (!isValidDueDate(dueDate)) {
     res.status(400).json({ error: DUE_DATE_ERROR })
+    return
+  }
+  if (!isValidFlag(flag)) {
+    res.status(400).json({ error: FLAG_ERROR })
     return
   }
 
@@ -153,6 +168,7 @@ tasksRouter.patch('/:id', async (req, res) => {
       ...changes,
       // A new due date gets its own reminder.
       ...(dueDate !== undefined && { dueDate, notifiedAt: null }),
+      ...(flag !== undefined && { flag }),
       // doneAt is when the task got checked: kept if it already was, cleared when unchecked.
       ...(changes.done === true && !current.done && { doneAt: now }),
       ...(changes.done === false && { doneAt: null }),

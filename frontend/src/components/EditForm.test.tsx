@@ -31,6 +31,18 @@ describe('EditForm', () => {
     expect(onSave).toHaveBeenCalledWith({ title: 'New', dueDate: null })
   })
 
+  it('sends the picked flag, and null for "No flag"', () => {
+    const { onSave, save } = setup()
+    fireEvent.click(screen.getByLabelText('Flag green'))
+    save()
+    expect(onSave).toHaveBeenLastCalledWith({ flag: 'green' })
+    cleanup()
+    const second = setup({ flag: 'red' })
+    fireEvent.click(screen.getByLabelText('No flag'))
+    second.save()
+    expect(second.onSave).toHaveBeenLastCalledWith({ flag: null })
+  })
+
   it('cancels with Escape from any field', () => {
     const { onSave, onCancel } = setup()
     fireEvent.keyDown(screen.getByLabelText('Edit the task'), { key: 'Escape' })
@@ -40,7 +52,7 @@ describe('EditForm', () => {
   })
 
   it('cancels when nothing changed', () => {
-    const { onSave, onCancel, save } = setup({ dueDate: due })
+    const { onSave, onCancel, save } = setup({ dueDate: due, flag: 'blue' })
     save()
     expect(onSave).not.toHaveBeenCalled()
     expect(onCancel).toHaveBeenCalled()

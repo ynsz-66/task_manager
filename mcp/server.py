@@ -1,12 +1,15 @@
 import hmac
 import os
-from typing import Any
+from typing import Any, Literal
 
 from mcp.server.fastmcp import FastMCP
 from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 import client
+
+# Task flag colors (backend FLAGS); a Literal so the tool schema lists them.
+Flag = Literal["yellow", "blue", "red", "green", "purple"]
 
 ON_VERCEL = bool(os.environ.get("VERCEL"))
 MCP_TOKEN = os.environ.get("MCP_TOKEN", "")
@@ -48,6 +51,8 @@ def update_task(
     position: int | None = None,
     due_date: str | None = None,
     clear_due_date: bool = False,
+    flag: Flag | None = None,
+    clear_flag: bool = False,
 ) -> dict[str, Any]:
     """
     Update a task in the database. Only the provided fields are modified.
@@ -62,8 +67,11 @@ def update_task(
     due_date sets the due date: ISO 8601 date and time with a timezone, e.g. 2026-11-21T09:00:00+01:00
     (Europe/Paris in winter). A push notification is sent to the user's phone when it is reached
     (once per due date: changing it re-arms the reminder). clear_due_date=True removes it.
+    flag colors the task's background: yellow, blue, red, green or purple. clear_flag=True removes it.
     """
-    return client.update_task(task_id, title, category, done, parent_id, position, due_date, clear_due_date)
+    return client.update_task(
+        task_id, title, category, done, parent_id, position, due_date, clear_due_date, flag, clear_flag
+    )
 
 
 @mcp.tool()
@@ -81,6 +89,7 @@ def create_task(
     category: str = "Other",
     parent_id: str | None = None,
     due_date: str | None = None,
+    flag: Flag | None = None,
 ) -> dict[str, Any]:
     """
     Create a task in the database, first among its siblings (top of its list).
@@ -89,8 +98,9 @@ def create_task(
     Subtasks can be nested at any depth.
     due_date (optional) is an ISO 8601 date and time with a timezone, e.g. 2026-11-21T09:00:00+01:00:
     a push notification is sent to the user's phone when it is reached ("remind me to X tomorrow at 9").
+    flag (optional) colors the task's background: yellow, blue, red, green or purple ("flag it in green").
     """
-    return client.create_task(title, category, parent_id, due_date)
+    return client.create_task(title, category, parent_id, due_date, flag)
 
 
 @mcp.tool()

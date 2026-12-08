@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import type { Task } from '../types'
+import { FLAGS, type Flag, type Task } from '../types'
 import type { TaskChanges } from '../services/taskStorage'
 import { fromLocalInput, toLocalInput } from '../dueDate'
 import { submitOnEnter } from './submitOnEnter'
@@ -16,6 +16,8 @@ export function EditForm({ task, onSave, onCancel }: EditFormProps) {
   const initialDue = task.dueDate ? toLocalInput(task.dueDate) : ''
   // `datetime-local` value, '' for no due date.
   const [due, setDue] = useState(initialDue)
+  const initialFlag = task.flag ?? null
+  const [flag, setFlag] = useState<Flag | null>(initialFlag)
 
   function handleSubmit(e: FormEvent) {
     e.preventDefault()
@@ -24,6 +26,7 @@ export function EditForm({ task, onSave, onCancel }: EditFormProps) {
     const changes: TaskChanges = {
       ...(trimmed !== task.title && { title: trimmed }),
       ...(due !== initialDue && { dueDate: due ? fromLocalInput(due) : null }),
+      ...(flag !== initialFlag && { flag }),
     }
     if (Object.keys(changes).length > 0) onSave(changes)
     else onCancel()
@@ -56,6 +59,21 @@ export function EditForm({ task, onSave, onCancel }: EditFormProps) {
           </button>
         )}
       </div>
+      <fieldset className="edit-flag">
+        <legend>Flag</legend>
+        {[null, ...FLAGS].map((color) => (
+          <input
+            key={color ?? 'none'}
+            type="radio"
+            name={`flag-${task.id}`}
+            className="swatch"
+            data-flag={color ?? undefined}
+            checked={flag === color}
+            onChange={() => setFlag(color)}
+            aria-label={color ? `Flag ${color}` : 'No flag'}
+          />
+        ))}
+      </fieldset>
       <div className="edit-actions">
         <button type="submit">Save</button>
         <button type="button" className="ghost" onClick={onCancel}>

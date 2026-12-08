@@ -1,6 +1,9 @@
 import mongoose from 'mongoose'
 import { log } from '../logger.ts'
 
+// Colors a task can be flagged with; null = not flagged.
+export const FLAGS = ['yellow', 'blue', 'red', 'green', 'purple'] as const
+
 const taskSchema = new mongoose.Schema(
   {
     title: { type: String, required: true, trim: true },
@@ -12,6 +15,8 @@ const taskSchema = new mongoose.Schema(
     position: { type: Number, default: 0 },
     // Due date and time; the reminder fires once it is reached (reminders.ts).
     dueDate: { type: Date, default: null },
+    // Flag color (FLAGS), shown as the task's background tint.
+    flag: { type: String, enum: [...FLAGS, null], default: null },
     // When the task was checked (stats); null while not done. Set by the API, never by the client.
     doneAt: { type: Date, default: null },
     // When the reminder for the current dueDate was sent; reset when dueDate changes.

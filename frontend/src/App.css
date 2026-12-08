@@ -63,7 +63,7 @@ h1 {
 
 /* ---------- Inputs and buttons ---------- */
 
-input:not([type='checkbox']),
+input:not([type='checkbox'], [type='radio']),
 textarea {
   font: inherit;
   letter-spacing: inherit;
@@ -505,6 +505,19 @@ button.ghost[aria-pressed='true'] {
   background-color: color-mix(in srgb, var(--fill) 60%, transparent);
 }
 
+/* Flag: a tint painted as a background image, so hover and selection colors still show underneath.
+   A flagged task tints its subtasks' block too. */
+[data-flag='yellow'] { --flag: var(--flag-yellow); }
+[data-flag='blue'] { --flag: var(--flag-blue); }
+[data-flag='red'] { --flag: var(--flag-red); }
+[data-flag='green'] { --flag: var(--flag-green); }
+[data-flag='purple'] { --flag: var(--flag-purple); }
+
+.task[data-flag] {
+  --flag-tint: color-mix(in srgb, var(--flag) var(--flag-mix), transparent);
+  background-image: linear-gradient(var(--flag-tint), var(--flag-tint));
+}
+
 /* Drop target for nesting: same accent ring as .col.over. */
 .task.over {
   box-shadow: inset 0 0 0 2px var(--accent);
@@ -730,6 +743,50 @@ button.ghost[aria-pressed='true'] {
 
 .edit textarea:focus {
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 40%, transparent);
+}
+
+.edit-flag {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.edit-flag legend {
+  float: left;
+  margin-right: 0.25rem;
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+
+.swatch {
+  appearance: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0;
+  border-radius: 50%;
+  background: var(--flag, transparent);
+  box-shadow: inset 0 0 0 1.5px var(--line);
+  cursor: pointer;
+  transition: box-shadow 0.1s;
+}
+
+/* No flag: an empty circle crossed by a slash. */
+.swatch:not([data-flag]) {
+  background: linear-gradient(135deg, transparent 45%, var(--muted) 45% 55%, transparent 55%);
+}
+
+.swatch:checked {
+  box-shadow:
+    0 0 0 2px var(--panel),
+    0 0 0 3.5px var(--text);
+}
+
+.swatch:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
 }
 
 .edit-actions {
