@@ -39,6 +39,18 @@ describe('useKeyboardNav', () => {
     expect(result.current.selection).toBeNull()
   })
 
+  it('h / l against the edge send prevColumn / nextColumn, not without a selection', () => {
+    const { onCommand } = renderNav()
+    press('h')
+    expect(onCommand).not.toHaveBeenCalled()
+    press('h')
+    expect(onCommand).toHaveBeenLastCalledWith('prevColumn', { column: 'a', task: 't1', index: 0 })
+    press('l')
+    expect(onCommand).toHaveBeenCalledTimes(1)
+    press('l')
+    expect(onCommand).toHaveBeenLastCalledWith('nextColumn', { column: 'b', task: null, index: 0 })
+  })
+
   it('scrolls the page to the top on gg, so the column names show', () => {
     const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
     renderNav()

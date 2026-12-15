@@ -273,6 +273,43 @@ button.ghost[aria-pressed='true'] {
   }
 }
 
+/* Focus mode, one category to another (App.tsx data-slide): the old column leaves toward one side, the new one comes
+   from the other. The root doesn't cross-fade, so the tabs' thumb slides live. Reduced motion: --motion 0, fade only. */
+html[data-slide]::view-transition-old(root),
+html[data-slide]::view-transition-new(root) {
+  animation: none;
+}
+
+html[data-slide]::view-transition-old(*) {
+  animation: 0.3s var(--spring) both slide-out;
+}
+
+html[data-slide]::view-transition-new(*) {
+  animation: 0.3s var(--spring) both slide-in;
+}
+
+html[data-slide='next'] {
+  --slide: 4rem;
+}
+
+html[data-slide='prev'] {
+  --slide: -4rem;
+}
+
+@keyframes slide-out {
+  to {
+    opacity: 0;
+    transform: translateX(calc(var(--slide) * -1 * var(--motion)));
+  }
+}
+
+@keyframes slide-in {
+  from {
+    opacity: 0;
+    transform: translateX(calc(var(--slide) * var(--motion)));
+  }
+}
+
 /* Columns cascade in: --i (index) set as an inline style by Board.tsx. */
 .col {
   position: relative;

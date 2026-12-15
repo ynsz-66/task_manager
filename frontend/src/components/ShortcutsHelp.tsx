@@ -1,7 +1,7 @@
 import { useModalDialog } from '../hooks/useModalDialog'
 
 const SHORTCUTS: [keys: string[], action: string][] = [
-  [['h', 'l'], 'Previous / next column'],
+  [['h', 'l'], 'Previous / next column (category in focus mode)'],
   [['1', '…', '9'], 'Jump to a column'],
   [['j', 'k'], 'Next / previous task'],
   [['gg', 'G'], 'First / last task'],

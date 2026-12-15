@@ -24,6 +24,8 @@ export type Command =
   | 'palette'
   | 'focus'
   | 'leaveFocus'
+  | 'prevColumn'
+  | 'nextColumn'
 
 // `e.key`, not `e.code`: the character typed, whatever the keyboard layout.
 const COMMANDS: Record<string, Command> = {
@@ -122,6 +124,10 @@ export function useKeyboardNav(columns: NavColumn[], onCommand: (command: Comman
         // Back to the top of the page: the column names and the header show (the task's own scroll only brings the task in).
         if (key === 'gg') window.scrollTo({ top: 0 })
         const next = nextSelection(columns, selection, key as NavKey)
+        // h / l against the edge: the board may go past it (focus mode's next category).
+        if (selection && (key === 'h' || key === 'l') && next?.column === selection.column) {
+          return onCommand(key === 'h' ? 'prevColumn' : 'nextColumn', selection)
+        }
         // The range stays in one column: leaving it leaves Visual mode.
         if (next?.column !== selection?.column) setAnchor(null)
         setStored(next)

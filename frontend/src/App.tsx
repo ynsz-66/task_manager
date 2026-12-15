@@ -30,9 +30,15 @@ function App() {
   const headerHidden = useHideOnScroll(headerRef, hideHeaderRef)
 
   // Focus mode morphs: the browser animates each column from its old box to its new one (App.css ::view-transition).
+  // From one category to another, the column slides toward the picked one's side (data-slide, read by App.css).
   function changeFocus(id: string | null) {
     if (!('startViewTransition' in document)) return setFocus(id)
-    document.startViewTransition(() => flushSync(() => setFocus(id)))
+    const from = categories.findIndex((c) => c.id === focusId)
+    const to = categories.findIndex((c) => c.id === id)
+    const root = document.documentElement
+    if (from !== -1 && to !== -1 && from !== to) root.dataset.slide = to > from ? 'next' : 'prev'
+    const transition = document.startViewTransition(() => flushSync(() => setFocus(id)))
+    transition.finished.finally(() => delete root.dataset.slide)
   }
 
   // Confirm only if the category has tasks (they will be moved to Other).

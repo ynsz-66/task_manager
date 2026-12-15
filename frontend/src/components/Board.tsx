@@ -208,6 +208,11 @@ export function Board({ board, onRequestDeleteCategory, onRequestClearDone, onRe
     if (command === 'undo') return board.undoDelete()
     if (command === 'focus') return focused ? onFocus(null) : column && !column.isDone && onFocus(column.id)
     if (command === 'leaveFocus') return focused && onFocus(null)
+    if (command === 'prevColumn' || command === 'nextColumn') {
+      const index = categories.findIndex((c) => c.id === focused)
+      const next = focused && categories[index + (command === 'nextColumn' ? 1 : -1)]
+      return next && onFocus(next.id)
+    }
     if (command === 'add') return column && !column.isDone && setAddingIn(column.id)
     if (command === 'rename') return column?.movable && setRenamingId(column.id)
     if (command === 'moveColumnLeft' || command === 'moveColumnRight') {

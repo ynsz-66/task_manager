@@ -447,6 +447,28 @@ describe('Board focus mode', () => {
     expect(callbacks.onFocus).toHaveBeenLastCalledWith(null)
   })
 
+  it('h / l focus the previous / next category, stopping at the ends', () => {
+    const { callbacks } = renderBoard(initialTasks, 'b')
+    press('j', 'l')
+    expect(callbacks.onFocus).toHaveBeenLastCalledWith('c')
+    press('h')
+    expect(callbacks.onFocus).toHaveBeenLastCalledWith('a')
+    cleanup()
+    const first = renderBoard(initialTasks, 'a')
+    press('j', 'h')
+    expect(first.callbacks.onFocus).not.toHaveBeenCalled()
+    cleanup()
+    const last = renderBoard(initialTasks, 'other')
+    press('j', 'l')
+    expect(last.callbacks.onFocus).not.toHaveBeenCalled()
+  })
+
+  it('h / l at the board edges do nothing', () => {
+    const { callbacks } = renderBoard()
+    press('j', 'h')
+    expect(callbacks.onFocus).not.toHaveBeenCalled()
+  })
+
   it('a second Escape leaves focus mode; a deleted focused category shows the whole board', () => {
     const { callbacks } = renderBoard(initialTasks, 'a')
     press('j', 'Escape')
