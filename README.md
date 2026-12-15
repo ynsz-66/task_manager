@@ -23,8 +23,6 @@ flowchart LR
     AI["Claude / local AI"] -- "MCP" --> MCP["MCP server (Python)"]
     MCP -- "HTTP" --> API
     API --> DB[("MongoDB")]
-    API -- "due tasks" --> N["ntfy"]
-    N -- "push" --> P["Phone"]
 ```
 
 The website and the MCP server both go through the Express API; only the API talks to MongoDB.
@@ -46,7 +44,7 @@ The website requires logging in (single account, no sign-up); the MCP server aut
 - **Subtasks of unlimited depth**: nest a task by dropping it on another one, move whole subtrees
 - Reorder tasks within a list or across columns
 - Checking a task checks its whole subtree; a `Done` column collects finished tasks
-- Due dates, with a push notification on your phone when a task is due ([ntfy](#reminders-ntfy))
+- Due dates, with overdue and due-soon tasks highlighted on the board
 - Color flags on tasks (yellow, blue, red, green, purple)
 - Keyboard first: Vim-style navigation, `⌘K` command palette, press `?` for every shortcut
 - Focus mode (`f`): one category full width; otherwise 3 columns in view, the rest scroll sideways
@@ -77,7 +75,7 @@ task_manager/
 
 ## Quick start (Docker)
 
-Requires Docker. Everything runs in containers: MongoDB, the API, the MCP server, ntfy and the front end (served by Caddy).
+Requires Docker. Everything runs in containers: MongoDB, the API, the MCP server and the front end (served by Caddy).
 
 ```bash
 cp .env.example .env    # fill in the secrets, each one has its generate command
@@ -105,7 +103,6 @@ Run it again to reset the password or unlock the account.
 |---|---|
 | `http://localhost` | The website (`/api` and `/mcp` are routed by Caddy) |
 | `http://localhost/mcp` | MCP server |
-| `http://<your-ip>:8080` | ntfy, for your phone |
 
 - Log in on `http://localhost` with Chrome or Firefox: session cookies are `Secure`, so it doesn't work from another device over plain HTTP.
 - Plain HTTP only. To serve a domain over HTTPS, replace `:80` with the domain in `frontend/Caddyfile` and publish port 443.
@@ -116,28 +113,6 @@ Connect Claude Code to the MCP server:
 ```bash
 claude mcp add --transport http tasks http://localhost/mcp --header "Authorization: Bearer <MCP_TOKEN>"
 ```
-
-## Reminders (ntfy)
-
-[ntfy](https://github.com/binwiederhier/ntfy) is a self-hosted push notification server. Every minute, the API sends one notification per task whose due date is reached; the ntfy app on your phone receives it.
-
-The Docker stack runs ntfy with access closed to everyone except one admin account. Set it up in `.env`:
-
-```bash
-NTFY_TOPIC=reminders
-NTFY_BASE_URL=http://192.168.1.10:8080   # your machine's IP: the URL your phone uses
-NTFY_USER=admin
-NTFY_PASSWORD_HASH='$2a$10$...'          # docker run --rm -it binwiederhier/ntfy user hash  (keep the single quotes)
-NTFY_TOKEN=tk_...                        # docker run --rm binwiederhier/ntfy token generate
-```
-
-Then, on your phone:
-
-1. Install the ntfy app ([Android](https://play.google.com/store/apps/details?id=io.heckel.ntfy), [iOS](https://apps.apple.com/app/ntfy/id1625396347)).
-2. Add the server `NTFY_BASE_URL` and log in with `NTFY_USER` and the password you hashed.
-3. Subscribe to `NTFY_TOPIC`.
-
-The phone must reach your machine (same Wi-Fi, or a VPN like Tailscale). The API itself reaches ntfy inside Docker at `http://ntfy`, so `NTFY_URL` is only used by `make dev`.
 
 ## Deploy on Vercel
 
@@ -151,28 +126,6 @@ MONGODB_URI="mongodb+srv://..." scripts/create-user.sh <username>
 
 The login page is public, and 3 wrong passwords lock the account for 15 minutes: pick a username that's hard to guess (not `admin`). You can also add a Vercel Firewall rate limit on `/api/auth/login`.
 
-### Reminders with Vercel
-
-Vercel can't run ntfy or the every-minute check that sends the reminders. Run both on a machine that stays on 24/7 (a VPS or a computer at home), connected to the same database:
-
-1. Clone the repo there and fill in `.env` (see [Reminders](#reminders-ntfy)), with `MONGODB_URI` set to the Atlas database and `NTFY_URL=http://localhost:8080`.
-2. Start ntfy and the API:
-
-```bash
-docker compose up -d ntfy
-cd backend && npm ci --omit=dev && npm start    # keep it running (systemd, pm2...)
-```
-
-The `NTFY_*` variables go in that machine's `.env`, not in the Vercel project: the API ignores them on Vercel.
-
-Your phone must reach ntfy. Set `NTFY_BASE_URL` to the URL it uses:
-
-- **Your own domain, over HTTPS**, behind a reverse proxy (Caddy or nginx, for example): over plain HTTP, your ntfy password would travel unencrypted. Add `NTFY_BEHIND_PROXY: "true"` to the `ntfy` service in `docker-compose.yml` ([ntfy docs](https://docs.ntfy.sh/config/)).
-- **No domain:** [Tailscale](https://tailscale.com) on the machine and the phone, with `http://<tailscale-ip>:8080`.
-- **Cloudflare Tunnel** (`cloudflared`) to port 8080: should work, not tested.
-
-Only ntfy has to be reachable: keep port 3000 (the API) closed to the outside.
-
 ## Running it locally
 
 ### Requirements
@@ -183,14 +136,14 @@ Only ntfy has to be reachable: keep port 3000 (the API) closed to the outside.
 - [`mongosh`](https://www.mongodb.com/docs/mongodb-shell/install/) (account scripts)
 - Docker, for `make dev`
 
-`make dev` does steps 1, 2 and 4 at once: it starts MongoDB and ntfy in Docker, then the back end, the front end and the MCP server (Ctrl+C stops them, `make dev-down` removes the containers).
+`make dev` does steps 1, 2 and 4 at once: it starts MongoDB in Docker, then the back end, the front end and the MCP server (Ctrl+C stops them, `make dev-down` removes the containers).
 
 ### 0. Environment
 
 One `.env` at the repo root, read by the back end, the account scripts and the MCP server:
 
 ```bash
-cp .env.example .env    # then set MONGODB_URI, API_TOKEN and AUTH_SECRET (and the NTFY_* values for reminders)
+cp .env.example .env    # then set MONGODB_URI, API_TOKEN and AUTH_SECRET
 openssl rand -base64 32 # a value for AUTH_SECRET (32+ characters)
 ```
 

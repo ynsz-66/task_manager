@@ -14,10 +14,9 @@ scripts:
     language: text/javascript
     code: |-
       const task = pm.response.json()
-      pm.test('200 dueDate stored in UTC, not done, not notified', () => {
+      pm.test('200 dueDate stored in UTC, not done', () => {
         pm.response.to.have.status(200)
         pm.expect(task.dueDate).to.eql(new Date('2099-01-15T09:00:00+01:00').toISOString())
         pm.expect(task.doneAt).to.eql(null)
-        pm.expect(task.notifiedAt).to.eql(null)
       })
       pm.collectionVariables.set('dueParentId', task.id)

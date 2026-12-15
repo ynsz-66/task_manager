@@ -166,8 +166,7 @@ tasksRouter.patch('/:id', async (req, res) => {
     const now = new Date()
     const update = {
       ...changes,
-      // A new due date gets its own reminder.
-      ...(dueDate !== undefined && { dueDate, notifiedAt: null }),
+      ...(dueDate !== undefined && { dueDate }),
       ...(flag !== undefined && { flag }),
       // doneAt is when the task got checked: kept if it already was, cleared when unchecked.
       ...(changes.done === true && !current.done && { doneAt: now }),

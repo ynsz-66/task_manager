@@ -17,7 +17,7 @@ export interface Task {
   parent: string | null
   /** Index among its siblings (same parent, and same category for a root task). */
   position: number
-  /** Due date (ISO 8601, UTC from the API); a reminder is sent once it is reached. Missing on old fixtures. */
+  /** Due date (ISO 8601, UTC from the API). Missing on old fixtures. */
   dueDate?: string | null
   /** Flag color, tints the row; null or missing when not flagged. */
   flag?: Flag | null

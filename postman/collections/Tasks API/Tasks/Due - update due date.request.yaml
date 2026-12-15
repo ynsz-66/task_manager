@@ -13,8 +13,7 @@ scripts:
   - type: afterResponse
     language: text/javascript
     code: |-
-      pm.test('200 dueDate moved, reminder re-armed', () => {
+      pm.test('200 dueDate moved', () => {
         pm.response.to.have.status(200)
         pm.expect(pm.response.json().dueDate).to.eql(new Date('2099-02-01T18:30:00Z').toISOString())
-        pm.expect(pm.response.json().notifiedAt).to.eql(null)
       })

@@ -13,14 +13,12 @@ const taskSchema = new mongoose.Schema(
     parent: { type: mongoose.Schema.Types.ObjectId, ref: 'Task', default: null },
     // Index among its siblings (siblingsOf). Holes are fine (deletions), ties fall back to createdAt.
     position: { type: Number, default: 0 },
-    // Due date and time; the reminder fires once it is reached (reminders.ts).
+    // Due date and time; shown as overdue / due soon on the board.
     dueDate: { type: Date, default: null },
     // Flag color (FLAGS), shown as the task's background tint.
     flag: { type: String, enum: [...FLAGS, null], default: null },
     // When the task was checked (stats); null while not done. Set by the API, never by the client.
     doneAt: { type: Date, default: null },
-    // When the reminder for the current dueDate was sent; reset when dueDate changes.
-    notifiedAt: { type: Date, default: null },
   },
   {
     timestamps: true,

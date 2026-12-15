@@ -65,8 +65,7 @@ def update_task(
     for a root task, done ones included), the others shift. A task moved to another parent or category
     without position goes last.
     due_date sets the due date: ISO 8601 date and time with a timezone, e.g. 2026-11-21T09:00:00+01:00
-    (Europe/Paris in winter). A push notification is sent to the user's phone when it is reached
-    (once per due date: changing it re-arms the reminder). clear_due_date=True removes it.
+    (Europe/Paris in winter). clear_due_date=True removes it.
     flag colors the task's background: yellow, blue, red, green or purple. clear_flag=True removes it.
     """
     return client.update_task(
@@ -96,8 +95,8 @@ def create_task(
     With parent_id (the id of an existing task), creates a subtask of that task
     instead; it takes the parent's category and `category` is ignored.
     Subtasks can be nested at any depth.
-    due_date (optional) is an ISO 8601 date and time with a timezone, e.g. 2026-11-21T09:00:00+01:00:
-    a push notification is sent to the user's phone when it is reached ("remind me to X tomorrow at 9").
+    due_date (optional) is an ISO 8601 date and time with a timezone, e.g. 2026-11-21T09:00:00+01:00
+    ("remind me to X tomorrow at 9").
     flag (optional) colors the task's background: yellow, blue, red, green or purple ("flag it in green").
     """
     return client.create_task(title, category, parent_id, due_date, flag)
