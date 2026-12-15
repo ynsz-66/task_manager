@@ -39,6 +39,17 @@ describe('useKeyboardNav', () => {
     expect(result.current.selection).toBeNull()
   })
 
+  it('scrolls the page to the top on gg, so the column names show', () => {
+    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+    renderNav()
+    press('j')
+    expect(scrollTo).not.toHaveBeenCalled()
+    press('g')
+    press('g')
+    expect(scrollTo).toHaveBeenCalledWith({ top: 0 })
+    scrollTo.mockRestore()
+  })
+
   it('sends focus on f, and leaveFocus on Escape once nothing is selected', () => {
     const { onCommand } = renderNav()
     press('j')

@@ -102,6 +102,8 @@ export function useKeyboardNav(columns: NavColumn[], onCommand: (command: Comman
       }
       if (MOTIONS.has(key)) {
         e.preventDefault()
+        // Back to the top of the page: the column names and the header show (the task's own scroll only brings the task in).
+        if (key === 'gg') window.scrollTo({ top: 0 })
         setStored(nextSelection(columns, selection, key as NavKey))
         setFollow(true)
         return
