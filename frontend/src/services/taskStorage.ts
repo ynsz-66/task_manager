@@ -24,6 +24,8 @@ interface TaskStorage {
   update(id: string, changes: TaskChanges): Promise<Task>
   /** Deletes the task and its subtasks. */
   remove(id: string): Promise<void>
+  /** Deletes the tasks and their subtasks in one call. */
+  removeMany(ids: string[]): Promise<void>
   /** Deletes the done root tasks and their subtasks; returns the number deleted. */
   clearDone(): Promise<number>
   /** Deletes the category's not-done root tasks and their subtasks; returns the number deleted. */
@@ -62,6 +64,9 @@ export const taskStorage: TaskStorage = {
   },
   async remove(id) {
     await api.delete(`/tasks/${id}`)
+  },
+  async removeMany(ids) {
+    await api.delete('/tasks', { params: { ids: ids.join(',') } })
   },
   async clearDone() {
     const response = await api.delete<{ deletedCount: number }>('/tasks', { params: { done: true } })

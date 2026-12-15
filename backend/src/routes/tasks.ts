@@ -197,18 +197,27 @@ tasksRouter.patch('/:id', async (req, res) => {
   }
 })
 
-// delete all done tasks (the filter is required: a bare DELETE must not wipe everything)
+// Most tasks one ids= request can delete (multi-selection on the board).
+const MAX_BULK_IDS = 500
+
+// delete all done tasks (done=true), or the listed tasks (ids=a,b,c); the filter is required: a bare DELETE must not wipe everything
 tasksRouter.delete('/', async (req, res) => {
-  if (req.query.done !== 'true') {
-    res.status(400).json({ error: 'only done=true is supported' })
+  const ids = typeof req.query.ids === 'string' ? req.query.ids.split(',') : null
+  if (ids && (ids.length > MAX_BULK_IDS || !ids.every((id) => mongoose.isValidObjectId(id)))) {
+    res.status(400).json({ error: `ids must be 1 to ${MAX_BULK_IDS} comma-separated task ids` })
+    return
+  }
+  if (!ids && req.query.done !== 'true') {
+    res.status(400).json({ error: 'only done=true or ids are supported' })
     return
   }
 
   try {
-    // Done root tasks with their subtree: a checked subtask stays under its not-done parent.
-    const ids = await subtreeIds({ done: true, parent: null })
-    const { deletedCount } = await TaskModel.deleteMany({ _id: { $in: ids } })
-    log('INFO', `deleted ${deletedCount} done task(s)`)
+    // The listed tasks, or the done root tasks (a checked subtask stays under its not-done parent); with their subtree.
+    const match = ids ? { _id: { $in: ids.map((id) => new mongoose.Types.ObjectId(id)) } } : { done: true, parent: null }
+    const subtree = await subtreeIds(match)
+    const { deletedCount } = await TaskModel.deleteMany({ _id: { $in: subtree } })
+    log('INFO', `deleted ${deletedCount} ${ids ? '' : 'done '}task(s)`)
     res.status(200).json({ deletedCount })
   } catch (err) {
     logError(err)

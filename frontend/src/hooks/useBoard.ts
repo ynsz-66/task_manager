@@ -10,12 +10,15 @@ export function useBoard() {
   const [categories, setCategories] = useState<Category[]>([])
   const [editingId, setEditingId] = useState<string | null>(null)
   const [freshId, setFreshId] = useState<string | null>(null)
-  const [leavingId, setLeavingId] = useState<string | null>(null)
+  // Deleted tasks playing their exit animation (their subtasks leave inside them).
+  const [leavingIds, setLeavingIds] = useState<string[]>([])
   const [error, setError] = useState<string | null>(null)
-  // Deleted task the user can still restore: the API call waits UNDO_DELAY_MS.
+  // Deleted task the user can still restore (the first one of a multi-selection): the API call waits UNDO_DELAY_MS.
   const [deletedTask, setDeletedTask] = useState<Task | null>(null)
-  // `removed`: the task and its subtasks, with their index in the list.
-  const pendingDelete = useRef<{ task: Task; removed: Removed[]; leaveTimer: number; commitTimer: number } | null>(null)
+  // How many tasks that deletion holds (without their subtasks), for the undo toast.
+  const [deletedCount, setDeletedCount] = useState(0)
+  // `ids`: the deleted tasks; `removed`: them and their subtasks, with their index in the list.
+  const pendingDelete = useRef<{ ids: string[]; removed: Removed[]; leaveTimer: number; commitTimer: number } | null>(null)
 
   // Last category move sent: the next one waits for it (the backend renumbers in several steps, overlaps corrupt the order).
   const categoryMoves = useRef<Promise<unknown>>(Promise.resolve())
@@ -183,30 +186,33 @@ export function useBoard() {
     pendingDelete.current = null
     setDeletedTask(null)
     try {
-      await taskStorage.remove(pending.task.id)
+      await (pending.ids.length === 1 ? taskStorage.remove(pending.ids[0]) : taskStorage.removeMany(pending.ids))
     } catch {
       setTasks((prev) => insertTasks(prev, pending.removed))
       setError('The task wasn’t deleted. Try again.')
     }
   }
 
-  /** Hides the task and its subtasks at once; the API deletes them after UNDO_DELAY_MS unless undoDelete is called. */
-  function deleteTask(id: string) {
-    const task = tasks.find((t) => t.id === id)
-    if (!task) return
+  /** Hides the tasks and their subtasks at once; the API deletes them after UNDO_DELAY_MS unless undoDelete is called. */
+  function deleteTasks(ids: string[]) {
+    const subtree = subtreeIds(tasks, (t) => ids.includes(t.id))
+    // Only the topmost ones: a subtask whose ancestor is deleted too leaves inside it.
+    const roots = tasks.filter((t) => ids.includes(t.id) && !(t.parent && subtree.has(t.parent)))
+    if (roots.length === 0) return
     // One undo at a time: the previous deletion becomes final.
     void commitDelete()
-    const ids = subtreeIds(tasks, (t) => t.id === id)
-    const removed = tasks.flatMap((t, index) => (ids.has(t.id) ? [{ task: t, index }] : []))
-    // The task (its subtasks are inside it) plays its exit animation before being removed from the list.
-    setLeavingId(id)
+    const removed = tasks.flatMap((t, index) => (subtree.has(t.id) ? [{ task: t, index }] : []))
+    const leaving = roots.map((t) => t.id)
+    // The tasks (their subtasks are inside them) play their exit animation before being removed from the list.
+    setLeavingIds(leaving)
     const leaveTimer = window.setTimeout(() => {
-      setTasks((prev) => prev.filter((t) => !ids.has(t.id)))
-      setLeavingId((current) => (current === id ? null : current))
+      setTasks((prev) => prev.filter((t) => !subtree.has(t.id)))
+      setLeavingIds((current) => (current === leaving ? [] : current))
     }, LEAVE_DURATION_MS)
     const commitTimer = window.setTimeout(commitDelete, UNDO_DELAY_MS)
-    pendingDelete.current = { task, removed, leaveTimer, commitTimer }
-    setDeletedTask(task)
+    pendingDelete.current = { ids: leaving, removed, leaveTimer, commitTimer }
+    setDeletedTask(roots[0])
+    setDeletedCount(roots.length)
   }
 
   function undoDelete() {
@@ -216,7 +222,7 @@ export function useBoard() {
     clearTimeout(pending.commitTimer)
     pendingDelete.current = null
     setDeletedTask(null)
-    setLeavingId((current) => (current === pending.task.id ? null : current))
+    setLeavingIds((current) => (current === pending.ids ? [] : current))
     setTasks((prev) => insertTasks(prev, pending.removed))
   }
 
@@ -326,7 +332,7 @@ export function useBoard() {
     editingId,
     setEditingId,
     freshId,
-    leavingId,
+    leavingIds,
     error,
     clearError: () => setError(null),
     addTask,
@@ -337,8 +343,10 @@ export function useBoard() {
     clearDone,
     clearCategory,
     changeTask,
-    deleteTask,
+    deleteTask: (id: string) => deleteTasks([id]),
+    deleteTasks,
     deletedTask,
+    deletedCount,
     undoDelete,
     moveTask,
     nestTask,

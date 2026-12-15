@@ -122,7 +122,7 @@ function App() {
       {/* Always mounted, so screen readers announce the toast when it appears. */}
       <div className="toast-region" role="status">
         {board.deletedTask && (
-          <UndoToast key={board.deletedTask.id} title={board.deletedTask.title} onUndo={board.undoDelete} />
+          <UndoToast key={board.deletedTask.id} title={board.deletedTask.title} count={board.deletedCount} onUndo={board.undoDelete} />
         )}
       </div>
 

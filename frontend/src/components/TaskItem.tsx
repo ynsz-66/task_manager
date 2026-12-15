@@ -39,6 +39,8 @@ interface TaskItemProps {
   isAdding: boolean
   /** Keyboard selection (useKeyboardNav). */
   isSelected: boolean
+  /** In the Visual mode range (V). */
+  isInRange?: boolean
   /** Subtasks list and add-subtask field, shown under the task. */
   children?: ReactNode
   onChange: (changes: TaskChanges) => void
@@ -49,12 +51,12 @@ interface TaskItemProps {
   onSelect: () => void
 }
 
-export function TaskItem({ task, categories, showCategory, isFresh, isEditing, isLeaving, isAdding, isSelected, children, onChange, onDelete, onStartEdit, onCancelEdit, onAddSubtask, onSelect }: TaskItemProps) {
+export function TaskItem({ task, categories, showCategory, isFresh, isEditing, isLeaving, isAdding, isSelected, isInRange, children, onChange, onDelete, onStartEdit, onCancelEdit, onAddSubtask, onSelect }: TaskItemProps) {
   // No drag while editing or adding a subtask, so the input text can be selected.
   const { setNodeRef: setDragRef, listeners, isDragging } = useDraggable({ id: task.id, disabled: isEditing || isAdding })
   // Dropping another task here makes it a subtask of this one.
   const { setNodeRef: setDropRef, isOver } = useDroppable({ id: task.id, data: { type: 'task' } })
-  const className = ['task', task.done && 'done', isFresh && 'fresh', isEditing && 'editing', isDragging && 'dragging', isLeaving && 'leaving', isOver && 'over', isSelected && 'selected']
+  const className = ['task', task.done && 'done', isFresh && 'fresh', isEditing && 'editing', isDragging && 'dragging', isLeaving && 'leaving', isOver && 'over', isSelected && 'selected', isInRange && 'in-range']
     .filter(Boolean)
     .join(' ')
   const categoryName = categoryNameOf(categories, task.category)

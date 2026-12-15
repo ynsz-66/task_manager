@@ -16,10 +16,10 @@ export interface Selection {
 
 export type NavKey = 'h' | 'j' | 'k' | 'l' | 'gg' | 'G'
 
-/** Each column's tasks in display order at any depth, without `skipId` and its subtasks (exit animation). */
-export function navColumns(columns: { id: string; tasks: Task[] }[], sorted: Task[], skipId: string | null): NavColumn[] {
+/** Each column's tasks in display order at any depth, without `skipIds` and their subtasks (exit animation). */
+export function navColumns(columns: { id: string; tasks: Task[] }[], sorted: Task[], skipIds: string[]): NavColumn[] {
   const walk = (list: Task[]): string[] =>
-    list.filter((t) => t.id !== skipId).flatMap((t) => [t.id, ...walk(sorted.filter((s) => s.parent === t.id))])
+    list.filter((t) => !skipIds.includes(t.id)).flatMap((t) => [t.id, ...walk(sorted.filter((s) => s.parent === t.id))])
   return columns.map((c) => ({ id: c.id, tasks: walk(c.tasks) }))
 }
 

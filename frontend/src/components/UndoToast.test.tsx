@@ -14,4 +14,9 @@ describe('UndoToast', () => {
     const toast = container.firstElementChild as HTMLElement
     expect(toast.style.getPropertyValue('--undo-delay')).toBe(`${UNDO_DELAY_MS}ms`)
   })
+
+  it('shows the count instead of the title for several tasks', () => {
+    const { container } = render(<UndoToast title="buy milk" count={3} onUndo={() => {}} />)
+    expect(container.querySelector('.toast-text')?.textContent).toBe('Deleted 3 tasks')
+  })
 })

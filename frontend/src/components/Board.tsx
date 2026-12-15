@@ -73,7 +73,7 @@ interface BoardProps {
 }
 
 export function Board({ board, onRequestDeleteCategory, onRequestClearDone, onRequestClearCategory, onRequestHelp, onRequestStats, onRequestNewCategory, onToggleTheme, focusId = null, onFocus = () => {}, selectRef }: BoardProps) {
-  const { tasks, categories, freshId, editingId, leavingId } = board
+  const { tasks, categories, freshId, editingId, leavingIds } = board
   const [draggedId, setDraggedId] = useState<string | null>(null)
   // Column or task whose add-task field is open (ids are unique across both).
   const [addingIn, setAddingIn] = useState<string | null>(null)
@@ -180,7 +180,7 @@ export function Board({ board, onRequestDeleteCategory, onRequestClearDone, onRe
   ]
   const columns = focused ? allColumns.filter((c) => c.id === focused) : allColumns
 
-  const { selection, follow, selectTask, selectColumn, releaseTask } = useKeyboardNav(navColumns(columns, sorted, leavingId), runCommand)
+  const { selection, range, follow, selectTask, selectColumn, releaseTask } = useKeyboardNav(navColumns(columns, sorted, leavingIds), runCommand)
   // A task picked outside the focused category: focus moves to its category, and it is selected once rendered there.
   const pendingSelect = useRef<string | null>(null)
   useEffect(() => {
@@ -224,6 +224,7 @@ export function Board({ board, onRequestDeleteCategory, onRequestClearDone, onRe
       selectedNode?.scrollIntoView?.({ block: 'nearest' })
       return
     }
+    if (command === 'deleteRange') return board.deleteTasks(range)
     if (!column || !task) return
     if (command === 'toggle') {
       board.changeTask(task.id, { done: !task.done })
@@ -321,9 +322,10 @@ export function Board({ board, onRequestDeleteCategory, onRequestClearDone, onRe
         showCategory={showCategory}
         isFresh={task.id === freshId}
         isEditing={task.id === editingId}
-        isLeaving={task.id === leavingId}
+        isLeaving={leavingIds.includes(task.id)}
         isAdding={task.id === addingIn}
         isSelected={task.id === selection?.task}
+        isInRange={range.includes(task.id)}
         onSelect={() => selectTask(task.id, false)}
         onChange={(changes) => board.changeTask(task.id, changes)}
         onDelete={() => board.deleteTask(task.id)}

@@ -13,6 +13,7 @@ const storage = vi.hoisted(() => ({
   create: vi.fn(),
   update: vi.fn(),
   remove: vi.fn(),
+  removeMany: vi.fn(),
   clearDone: vi.fn(),
   clearCategory: vi.fn(),
 }))
@@ -205,17 +206,37 @@ describe('tasks', () => {
     try {
       storage.remove.mockResolvedValue(undefined)
       act(() => result.current.deleteTask('t1'))
-      expect(result.current.leavingId).toBe('t1')
+      expect(result.current.leavingIds).toEqual(['t1'])
       expect(result.current.deletedTask?.id).toBe('t1')
 
       act(() => vi.advanceTimersByTime(LEAVE_DURATION_MS))
       expect(ids(result.current.tasks)).toEqual(['t2'])
-      expect(result.current.leavingId).toBeNull()
+      expect(result.current.leavingIds).toEqual([])
       expect(storage.remove).not.toHaveBeenCalled()
 
       await act(() => vi.advanceTimersByTimeAsync(UNDO_DELAY_MS))
       expect(storage.remove).toHaveBeenCalledWith('t1')
       expect(result.current.deletedTask).toBeNull()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('deleteTasks hides several tasks, then deletes them in one call', async () => {
+    const result = await renderBoard()
+    vi.useFakeTimers()
+    try {
+      storage.removeMany.mockResolvedValue(undefined)
+      act(() => result.current.deleteTasks(['t1', 't2']))
+      expect(result.current.leavingIds).toEqual(['t1', 't2'])
+      expect(result.current.deletedCount).toBe(2)
+
+      act(() => vi.advanceTimersByTime(LEAVE_DURATION_MS))
+      expect(result.current.tasks).toEqual([])
+
+      await act(() => vi.advanceTimersByTimeAsync(UNDO_DELAY_MS))
+      expect(storage.removeMany).toHaveBeenCalledWith(['t1', 't2'])
+      expect(storage.remove).not.toHaveBeenCalled()
     } finally {
       vi.useRealTimers()
     }
@@ -246,7 +267,7 @@ describe('tasks', () => {
       act(() => result.current.undoDelete())
       act(() => vi.advanceTimersByTime(LEAVE_DURATION_MS))
       expect(ids(result.current.tasks)).toEqual(['t1', 't2'])
-      expect(result.current.leavingId).toBeNull()
+      expect(result.current.leavingIds).toEqual([])
     } finally {
       vi.useRealTimers()
     }

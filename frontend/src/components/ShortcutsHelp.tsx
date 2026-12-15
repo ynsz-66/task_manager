@@ -12,6 +12,7 @@ const SHORTCUTS: [keys: string[], action: string][] = [
   [['⌥1', '…', '⌥6'], 'While editing: no flag, yellow, blue, red, green, purple'],
   [['r'], 'Rename the category'],
   [['dd'], 'Delete'],
+  [['V'], 'Select several tasks (j / k), then d deletes them'],
   [['u'], 'Undo the delete'],
   [['J', 'K'], 'Move down / up'],
   [['H', 'L'], 'Move to the previous / next column'],

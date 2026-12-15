@@ -21,7 +21,7 @@ const columns = navColumns(
     { id: 'c', tasks: roots('c') },
   ],
   sorted,
-  null,
+  [],
 )
 
 describe('navColumns', () => {
@@ -34,7 +34,7 @@ describe('navColumns', () => {
   })
 
   it('skips the leaving task and its subtasks', () => {
-    expect(navColumns([{ id: 'a', tasks: roots('a') }], sorted, 't1')[0].tasks).toEqual(['t2'])
+    expect(navColumns([{ id: 'a', tasks: roots('a') }], sorted, ['t1'])[0].tasks).toEqual(['t2'])
   })
 })
 

@@ -50,6 +50,37 @@ describe('useKeyboardNav', () => {
     scrollTo.mockRestore()
   })
 
+  it('V selects a range in the column, d deletes it and leaves Visual mode', () => {
+    const { result, onCommand } = renderNav()
+    press('j')
+    press('V')
+    press('j')
+    press('j')
+    expect(result.current.range).toEqual(['t1', 't2', 't3'])
+    press('k')
+    expect(result.current.range).toEqual(['t1', 't2'])
+    press('d')
+    expect(onCommand).toHaveBeenLastCalledWith('deleteRange', { column: 'a', task: 't2', index: 1 })
+    expect(result.current.range).toEqual([])
+    // Back to normal: a single d waits for the second one.
+    press('d')
+    expect(onCommand).toHaveBeenCalledTimes(1)
+  })
+
+  it('Escape or leaving the column ends Visual mode, keeping the selection', () => {
+    const { result } = renderNav()
+    press('j')
+    press('V')
+    press('j')
+    press('Escape')
+    expect(result.current.range).toEqual([])
+    expect(result.current.selection).toEqual({ column: 'a', task: 't2', index: 1 })
+    press('V')
+    press('l')
+    press('h')
+    expect(result.current.range).toEqual([])
+  })
+
   it('sends focus on f, and leaveFocus on Escape once nothing is selected', () => {
     const { onCommand } = renderNav()
     press('j')

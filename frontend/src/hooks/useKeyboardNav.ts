@@ -8,6 +8,7 @@ export type Command =
   | 'edit'
   | 'rename'
   | 'delete'
+  | 'deleteRange'
   | 'undo'
   | 'moveDown'
   | 'moveUp'
@@ -66,6 +67,9 @@ export function useKeyboardNav(columns: NavColumn[], onCommand: (command: Comman
   // False after a click: the clicked task is already in view, so its column must not scroll.
   const [follow, setFollow] = useState(true)
   const selection = resolveSelection(columns, stored)
+  // Visual mode (V): the task the range starts from; the range runs to the selection, in its column only.
+  const [anchor, setAnchor] = useState<Selection | null>(null)
+  const range = visualRange(columns, resolveSelection(columns, anchor), selection)
   const pending = useRef<{ key: string; at: number } | null>(null)
 
   // Re-subscribed on each render so the handler always sees the current columns.
@@ -85,6 +89,18 @@ export function useKeyboardNav(columns: NavColumn[], onCommand: (command: Comman
 
       // Ctrl keys as Vim writes them: `C-h` (lowercase: Caps Lock).
       let key = e.ctrlKey ? `C-${e.key.toLowerCase()}` : e.key
+      if (key === 'V') {
+        e.preventDefault()
+        setAnchor(anchor || !selection?.task ? null : selection)
+        return
+      }
+      // In Visual mode, one `d` deletes the range (as in Vim).
+      if (anchor && key === 'd') {
+        e.preventDefault()
+        setAnchor(null)
+        if (range.length > 0) onCommand('deleteRange', selection)
+        return
+      }
       const prefix = pending.current
       pending.current = null
       if (prefix?.key === key && Date.now() - prefix.at < PREFIX_TIMEOUT_MS) key += key
@@ -94,7 +110,8 @@ export function useKeyboardNav(columns: NavColumn[], onCommand: (command: Comman
       }
 
       if (key === 'Escape') {
-        // A first Escape clears the selection, the next one leaves focus mode.
+        // A first Escape leaves Visual mode, the next one clears the selection, the last one leaves focus mode.
+        if (anchor) return setAnchor(null)
         if (!selection) return onCommand('leaveFocus', null)
         setStored(null)
         if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
@@ -104,7 +121,10 @@ export function useKeyboardNav(columns: NavColumn[], onCommand: (command: Comman
         e.preventDefault()
         // Back to the top of the page: the column names and the header show (the task's own scroll only brings the task in).
         if (key === 'gg') window.scrollTo({ top: 0 })
-        setStored(nextSelection(columns, selection, key as NavKey))
+        const next = nextSelection(columns, selection, key as NavKey)
+        // The range stays in one column: leaving it leaves Visual mode.
+        if (next?.column !== selection?.column) setAnchor(null)
+        setStored(next)
         setFollow(true)
         return
       }
@@ -114,6 +134,7 @@ export function useKeyboardNav(columns: NavColumn[], onCommand: (command: Comman
       const target = digit && columns[Number(digit[1]) - 1]
       if (target) {
         e.preventDefault()
+        if (target.id !== selection?.column) setAnchor(null)
         setStored({ column: target.id, task: null, index: 0 })
         setFollow(true)
         return
@@ -128,6 +149,8 @@ export function useKeyboardNav(columns: NavColumn[], onCommand: (command: Comman
 
   return {
     selection,
+    /** Ids of the Visual mode range (V), in display order; empty outside Visual mode. */
+    range,
     /** Whether the view follows the selection into its column (keys, palette), not after a click. */
     follow,
     /** Select a task by id: `follow` false for a click. */
@@ -143,4 +166,11 @@ export function useKeyboardNav(columns: NavColumn[], onCommand: (command: Comman
     /** Keep the row but not the task: the selection goes to whatever task takes its place (checked task leaving). */
     releaseTask: () => setStored(selection && { ...selection, task: null }),
   }
+}
+
+/** Tasks from `anchor` to `selection` (both resolved) in display order, when both are tasks of the same column. */
+export function visualRange(columns: NavColumn[], anchor: Selection | null, selection: Selection | null): string[] {
+  if (!anchor?.task || !selection?.task || anchor.column !== selection.column) return []
+  const tasks = columns.find((c) => c.id === selection.column)?.tasks ?? []
+  return tasks.slice(Math.min(anchor.index, selection.index), Math.max(anchor.index, selection.index) + 1)
 }

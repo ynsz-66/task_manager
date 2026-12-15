@@ -38,7 +38,7 @@ function fakeBoard(tasks: Task[]) {
     categories,
     freshId: null,
     editingId: null,
-    leavingId: null,
+    leavingIds: [],
     deletedTask: null,
     setEditingId: vi.fn(),
     changeTask: vi.fn(),
@@ -66,8 +66,8 @@ function renderBoard(tasks = initialTasks, focusId: string | null = null) {
     onFocus: vi.fn(),
   }
   const view = render(<Board board={board as unknown as BoardState} focusId={focusId} {...callbacks} />)
-  const rerender = (next: Task[], leavingId: string | null = null) => {
-    view.rerender(<Board board={{ ...board, tasks: next, leavingId } as unknown as BoardState} focusId={focusId} {...callbacks} />)
+  const rerender = (next: Task[], leavingIds: string[] = []) => {
+    view.rerender(<Board board={{ ...board, tasks: next, leavingIds } as unknown as BoardState} focusId={focusId} {...callbacks} />)
   }
   return { board, callbacks, rerender }
 }
@@ -230,7 +230,7 @@ describe('Board keyboard: commands', () => {
     const { rerender } = renderBoard()
     press('j', 'G', 'd', 'd')
     // As useBoard does: exit animation first (leavingId), then the task is removed.
-    rerender(initialTasks, 't2')
+    rerender(initialTasks, ['t2'])
     expect(selectedTitle()).toBe('sub two')
     rerender(initialTasks.filter((t) => t.id !== 't2'))
     expect(selectedTitle()).toBe('sub two')
