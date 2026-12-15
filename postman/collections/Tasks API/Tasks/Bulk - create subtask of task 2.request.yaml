@@ -1,0 +1,17 @@
+$kind: http-request
+order: 8520
+method: POST
+url: '{{baseUrl}}/tasks'
+headers:
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    { "title": "Postman bulk child", "category": "{{tempCategoryId}}", "parent": "{{bulkId2}}" }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('200 created', () => pm.response.to.have.status(200))
+      pm.collectionVariables.set('bulkChildId', pm.response.json().id)

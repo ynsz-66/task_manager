@@ -6,7 +6,7 @@ scripts:
   - type: afterResponse
     language: text/javascript
     code: |-
-      pm.test('400 only done=true is supported', () => {
+      pm.test('400 only done=true or ids are supported', () => {
         pm.response.to.have.status(400)
-        pm.expect(pm.response.json().error).to.eql('only done=true is supported')
+        pm.expect(pm.response.json().error).to.eql('only done=true or ids are supported')
       })

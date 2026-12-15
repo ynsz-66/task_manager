@@ -1,0 +1,13 @@
+$kind: http-request
+order: 8550
+method: GET
+url: '{{baseUrl}}/tasks'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      const ids = pm.response.json().map((t) => t.id)
+      pm.test('200 none of the bulk tasks left', () => {
+        pm.response.to.have.status(200)
+        for (const name of ['bulkId1', 'bulkId2', 'bulkChildId']) pm.expect(ids).to.not.include(pm.collectionVariables.get(name))
+      })

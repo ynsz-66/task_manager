@@ -1,0 +1,12 @@
+$kind: http-request
+order: 8530
+method: DELETE
+url: '{{baseUrl}}/tasks?ids={{bulkId1}},nope'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('400 invalid ids', () => {
+        pm.response.to.have.status(400)
+        pm.expect(pm.response.json().error).to.eql('ids must be 1 to 500 comma-separated task ids')
+      })

@@ -1,0 +1,12 @@
+$kind: http-request
+order: 8540
+method: DELETE
+url: '{{baseUrl}}/tasks?ids={{bulkId1}},{{bulkId2}}'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('200 both tasks and the subtask deleted', () => {
+        pm.response.to.have.status(200)
+        pm.expect(pm.response.json().deletedCount).to.eql(3)
+      })
