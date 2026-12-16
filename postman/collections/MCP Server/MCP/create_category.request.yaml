@@ -1,0 +1,27 @@
+$kind: http-request
+order: 5900
+method: POST
+url: '{{mcpUrl}}'
+body:
+  type: json
+  content: |-
+    {
+      "jsonrpc": "2.0",
+      "id": 30,
+      "method": "tools/call",
+      "params": {
+        "name": "create_category",
+        "arguments": { "name": "  mcpC-{{suffix}}  " }
+      }
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      const result = JSON.parse(pm.variables.get('rpc')).result
+      pm.test('category created, name trimmed', () => {
+        pm.expect(result.isError).to.eql(false)
+        pm.expect(result.structuredContent.name).to.eql(`mcpC-${pm.collectionVariables.get('suffix')}`)
+        pm.expect(result.structuredContent.id).to.be.a('string')
+      })
+      pm.collectionVariables.set('catCId', result.structuredContent.id)

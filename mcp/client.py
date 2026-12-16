@@ -43,6 +43,13 @@ def category_id_by_name(name: str) -> str:
     return category_id
 
 
+def create_category(name: str, order: int | None = None) -> dict[str, Any]:
+    body = {"name": name} if order is None else {"name": name, "order": order}
+    response = http.post("/categories", json=body)
+    raise_for_api_error(response)
+    return response.json()
+
+
 def update_category(
     category_id: str,
     name: str | None = None,

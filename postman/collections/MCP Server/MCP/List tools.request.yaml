@@ -18,10 +18,10 @@ scripts:
       const byName = Object.fromEntries(tools.map((t) => [t.name, t]))
       const expected = {
         get_tasks: [], create_task: ['title'], update_task: ['task_id'], delete_task: ['task_id'],
-        get_categories: [], update_category: ['category_id'],
+        get_categories: [], create_category: ['name'], update_category: ['category_id'],
         get_category_task: ['category_id'], delete_category_task: ['category_id'], get_stats: [],
       }
-      pm.test('exactly the 9 tools', () => pm.expect(Object.keys(byName)).to.have.members(Object.keys(expected)))
+      pm.test('exactly the 10 tools', () => pm.expect(Object.keys(byName)).to.have.members(Object.keys(expected)))
       Object.entries(expected).forEach(([name, required]) => {
         pm.test(`${name} input schema`, () => {
           const schema = byName[name].inputSchema
@@ -41,4 +41,5 @@ scripts:
           pm.expect(flag.default).to.eql(null)
         })
         pm.expect(byName.update_category.inputSchema.properties).to.have.all.keys('category_id', 'name', 'order')
+        pm.expect(byName.create_category.inputSchema.properties).to.have.all.keys('name', 'order')
       })

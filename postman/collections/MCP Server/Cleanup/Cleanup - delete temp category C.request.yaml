@@ -1,0 +1,9 @@
+$kind: http-request
+order: 2200
+method: DELETE
+url: '{{baseUrl}}/categories/{{catCId}}'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('204 temp category C deleted', () => pm.response.to.have.status(204))

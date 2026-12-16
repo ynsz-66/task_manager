@@ -134,6 +134,15 @@ def get_categories() -> list[dict[str, Any]]:
 
 
 @mcp.tool()
+def create_category(name: str, order: int | None = None) -> dict[str, Any]:
+    """
+    Create a category in the database. name (2 to 20 characters) is trimmed and must not be taken.
+    order (optional) is its 0-based place among the categories; by default it goes last.
+    """
+    return client.create_category(name, order)
+
+
+@mcp.tool()
 def update_category(
     category_id: str,
     name: str | None = None,

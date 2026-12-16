@@ -58,7 +58,7 @@ The website requires logging in (single account, no sign-up); the MCP server aut
 | `create_task` | Create a task or a subtask, with an optional due date and flag |
 | `update_task` | Rename, check, flag, change category, move, reorder |
 | `delete_task` | Delete a task and its subtasks |
-| `get_categories` / `update_category` | List, rename, reorder categories |
+| `get_categories` / `create_category` / `update_category` | List, create, rename, reorder categories |
 | `get_category_task` / `delete_category_task` | A category's tasks, clear a category |
 | `get_stats` | Completion stats over the last days |
 

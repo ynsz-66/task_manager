@@ -63,5 +63,24 @@ class FlagTest(unittest.TestCase):
         ])
 
 
+class CreateCategoryTest(unittest.TestCase):
+    def test_body_and_conflict(self) -> None:
+        bodies: list[dict[str, object]] = []
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            body = json.loads(request.content)
+            bodies.append(body)
+            if body["name"] == "Taken":
+                return httpx.Response(409, json={"error": "category already exists"})
+            return httpx.Response(200, json={"id": "c1", **body})
+
+        client.http = httpx.Client(base_url="http://api/api", transport=httpx.MockTransport(handler))
+        self.assertEqual(client.create_category("Dev"), {"id": "c1", "name": "Dev"})
+        client.create_category("Dev", order=0)
+        with self.assertRaisesRegex(ValueError, "409 Conflict: category already exists"):
+            client.create_category("Taken")
+        self.assertEqual(bodies, [{"name": "Dev"}, {"name": "Dev", "order": 0}, {"name": "Taken"}])
+
+
 if __name__ == "__main__":
     unittest.main()
