@@ -25,3 +25,5 @@ scripts:
         pm.expect(result.structuredContent.id).to.be.a('string')
       })
       pm.collectionVariables.set('catCId', result.structuredContent.id)
+      // update_category's out-of-range test reads this count, set by get_categories before this call.
+      pm.collectionVariables.set('categoryCount', Number(pm.collectionVariables.get('categoryCount')) + 1)
