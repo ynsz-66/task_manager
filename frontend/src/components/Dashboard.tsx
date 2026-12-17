@@ -12,7 +12,6 @@ const HEAT_WEEKS = 52
 /** Compact heatmap shown by default. */
 const RECENT_WEEKS = 18
 const DAY_MS = 24 * 60 * 60 * 1000
-const WEEK_MS = 7 * DAY_MS
 /** Due rows shown before "Show N more". */
 const AGENDA_MAX = 6
 // Chart geometry (SVG units, scaled to the card width).
@@ -145,8 +144,9 @@ const pct = (fraction: number) => `${(fraction * 100).toFixed(2)}%`
 /** Gantt-like strip: one bar per category from its first to its last open due date, days first then compressed. */
 function Planning({ tasks, categories, onFocus }: { tasks: Task[]; categories: Category[]; onFocus: (id: string) => void }) {
   const now = new Date()
-  const { rows, undated } = planRows(tasks, categories, now)
+  const { rows } = planRows(tasks, categories, now)
   const pairs = overlaps(rows)
+  const overlapping = new Set(pairs.flat())
   const span = Math.max(0, ...rows.map((r) => dayOffset(r.end, now) + 1))
   const scale = planScale(span)
   const dayAt = (d: number) => new Date(now.getFullYear(), now.getMonth(), now.getDate() + d)
@@ -178,11 +178,15 @@ function Planning({ tasks, categories, onFocus }: { tasks: Task[]; categories: C
                   </button>
                   <div className="plan-track">
                     <div
-                      className={r.overdue ? 'plan-bar overdue' : 'plan-bar'}
+                      className={['plan-bar', r.overdue && 'overdue', overlapping.has(r.category.name) && 'overlap'].filter(Boolean).join(' ')}
                       data-flag={r.flag ?? undefined}
                       // min(): a bar at the far end keeps its min-width inside the track.
                       style={{ left: `min(${pct(left)}, 100% - 0.5rem)`, width: pct(scale(dayOffset(r.end, now) + 1) - left) }}
-                      title={[r.category.name, ...r.tasks.map((t) => `${dayMonth(new Date(t.dueDate))} ${t.title}`)].join('\n')}
+                      title={[
+                        r.category.name,
+                        ...r.tasks.map((t) => `${dayMonth(new Date(t.dueDate))} ${t.title}`),
+                        ...pairs.filter((p) => p.includes(r.category.name)).map((p) => `Overlaps ${p.find((n) => n !== r.category.name)}`),
+                      ].join('\n')}
                     />
                   </div>
                 </div>
@@ -199,18 +203,8 @@ function Planning({ tasks, categories, onFocus }: { tasks: Task[]; categories: C
               </div>
             </div>
           </div>
-          <ol className="plan-list">
-            {rows.map((r) => (
-              <li key={r.category.id}>
-                <strong>{r.category.name}</strong>
-                <span>{r.tasks.map((t) => `${dayMonth(new Date(t.dueDate))} ${t.title}`).join(' · ')}</span>
-              </li>
-            ))}
-          </ol>
         </>
       )}
-      {undated.length > 0 && <p className="plan-note">No date: {undated.join(', ')}</p>}
-      {pairs.length > 0 && <p className="plan-note warn">{pairs.map(([a, b]) => `${a} and ${b} overlap`).join('; ')}</p>}
     </section>
   )
 }
@@ -227,7 +221,7 @@ interface DashboardProps {
 
 type DueTask = Task & { dueDate: string }
 
-// Dashboard strip above the board: due counts and this week's agenda, then the activity heatmap (18 weeks, or the year).
+// Dashboard strip above the board: today's agenda (overdue + due today) on the left, the planning and activity beside it.
 export function Dashboard({ tasks, categories, onSelectTask, onFocus }: DashboardProps) {
   const [stats, setStats] = useState<Stats | null>(null)
   const [failed, setFailed] = useState(false)
@@ -254,44 +248,34 @@ export function Dashboard({ tasks, categories, onSelectTask, onFocus }: Dashboar
     }
   }, [doneCount, attempt])
 
-  // Open tasks overdue or due within 7 days, soonest first, grouped Overdue / Today / This week.
+  // Open tasks overdue or due today, soonest first: what to do now.
   const now = new Date()
-  const weekEnd = now.getTime() + WEEK_MS
   const today = localDay(now)
   const due = tasks
-    .filter((t): t is DueTask => !t.done && !!t.dueDate && new Date(t.dueDate).getTime() <= weekEnd)
+    .filter((t): t is DueTask => !t.done && !!t.dueDate && localDay(new Date(t.dueDate)) <= today)
     .sort((a, b) => new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime())
   const overdue = due.filter((t) => dueStatus(t.dueDate, now) === 'overdue')
-  const dueToday = due.filter((t) => !overdue.includes(t) && localDay(new Date(t.dueDate)) === today)
-  const groups: [string, DueTask[]][] = [
-    ['Overdue', overdue],
-    ['Today', dueToday],
-    ['This week', due.filter((t) => !overdue.includes(t) && !dueToday.includes(t))],
-  ]
+  const dueToday = due.filter((t) => !overdue.includes(t))
   // First AGENDA_MAX rows in display order, unless expanded.
   let room = allDue ? due.length : AGENDA_MAX
-  const shown = groups.map(([name, list]): [string, DueTask[]] => {
+  const shown = ([['Overdue', overdue], ['Today', dueToday]] as const).map(([name, list]): [string, DueTask[]] => {
     const kept = list.slice(0, room)
     room -= kept.length
     return [name, kept]
   })
-  const soonCount = due.filter((t) => dueStatus(t.dueDate, now) === 'soon').length
+  const summary = [overdue.length > 0 && `${overdue.length} overdue`, dueToday.length > 0 && `${dueToday.length} due today`].filter(Boolean).join(' · ')
 
   return (
     <section className="dashboard" aria-label="Dashboard">
       <div className="dash-card dash-agenda">
-        <div className="dash-tiles">
-          <div className={overdue.length > 0 ? 'tile overdue' : 'tile'}>
-            <strong>{overdue.length}</strong>
-            <span>Overdue</span>
-          </div>
-          <div className={soonCount > 0 ? 'tile soon' : 'tile'}>
-            <strong>{soonCount}</strong>
-            <span>Due within 24 h</span>
-          </div>
+        <div className="dash-today">
+          <h2>
+            Today <span>{now.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}</span>
+          </h2>
+          {summary && <p className={overdue.length > 0 ? 'overdue' : undefined}>{summary}</p>}
         </div>
         {due.length === 0 ? (
-          <p className="dash-empty">Nothing due this week.</p>
+          <p className="dash-empty">Nothing due today.</p>
         ) : (
           shown.map(
             ([name, list]) =>
@@ -323,34 +307,36 @@ export function Dashboard({ tasks, categories, onSelectTask, onFocus }: Dashboar
           </button>
         )}
       </div>
-      <div className="dash-card dash-activity">
-        <div className="dash-head">
-          <h3>Activity</h3>
-          <button type="button" className="link" aria-expanded={year} onClick={() => setYear(!year)}>
-            {year ? '18 weeks' : 'Year'}
-          </button>
-        </div>
-        {failed ? (
-          <p className="dash-empty">
-            The stats couldn’t be loaded.{' '}
-            <button type="button" className="link" onClick={() => setAttempt(attempt + 1)}>
-              Retry
+      <div className="dash-side">
+        <Planning tasks={tasks} categories={categories} onFocus={onFocus} />
+        <div className="dash-card dash-activity">
+          <div className="dash-head">
+            <h3>Activity</h3>
+            <button type="button" className="link" aria-expanded={year} onClick={() => setYear(!year)}>
+              {year ? '18 weeks' : 'Year'}
             </button>
-          </p>
-        ) : !stats ? (
-          <p className="dash-empty" aria-busy="true">
-            Loading…
-          </p>
-        ) : year ? (
-          <div className="dash-year">
-            <Heatmap days={fillDays(stats.donePerDay, weekSpan(HEAT_WEEKS))} />
-            <DoneChart weeks={fillWeeks(stats.donePerDay, WEEKS)} />
           </div>
-        ) : (
-          <Heatmap compact days={fillDays(stats.donePerDay, weekSpan(RECENT_WEEKS))} />
-        )}
+          {failed ? (
+            <p className="dash-empty">
+              The stats couldn’t be loaded.{' '}
+              <button type="button" className="link" onClick={() => setAttempt(attempt + 1)}>
+                Retry
+              </button>
+            </p>
+          ) : !stats ? (
+            <p className="dash-empty" aria-busy="true">
+              Loading…
+            </p>
+          ) : year ? (
+            <div className="dash-year">
+              <Heatmap days={fillDays(stats.donePerDay, weekSpan(HEAT_WEEKS))} />
+              <DoneChart weeks={fillWeeks(stats.donePerDay, WEEKS)} />
+            </div>
+          ) : (
+            <Heatmap compact days={fillDays(stats.donePerDay, weekSpan(RECENT_WEEKS))} />
+          )}
+        </div>
       </div>
-      <Planning tasks={tasks} categories={categories} onFocus={onFocus} />
     </section>
   )
 }

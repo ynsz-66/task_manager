@@ -19,26 +19,29 @@ describe('Dashboard', () => {
   const task = (id: string, extra: Partial<Task> = {}): Task => ({ id, title: id, category: 'c1', done: false, parent: null, position: 0, ...extra })
   const noStats = { donePerDay: [], doneByCategory: [], overdue: 0, dueSoon: 0 }
 
-  it('counts and groups the open tasks due this week from the board, soonest first', async () => {
+  it('lists the open tasks overdue or due today, soonest first, and nothing later', async () => {
     storage.getStats.mockResolvedValue(noStats)
     const onSelectTask = vi.fn()
-    // "Today" only when it is still today in 1 minute; "this week" in 4 days is never today.
+    const tomorrow = new Date()
+    tomorrow.setDate(tomorrow.getDate() + 1)
+    tomorrow.setHours(12)
+    const tonight = new Date()
+    tonight.setHours(23, 59, 0, 0)
     const tasks = [
-      task('later', { dueDate: inHours(96) }),
+      task('tomorrow', { dueDate: tomorrow.toISOString() }),
       task('late', { dueDate: inHours(-2) }),
-      task('soon', { dueDate: new Date(Date.now() + 60_000).toISOString() }),
-      task('next month', { dueDate: inHours(24 * 30) }),
+      task('tonight', { dueDate: tonight.toISOString() }),
       task('finished', { done: true, dueDate: inHours(-5) }),
     ]
     render(<Dashboard tasks={tasks} categories={categories} onSelectTask={onSelectTask} onFocus={vi.fn()} />)
-    expect(screen.getByText('Overdue', { selector: 'span' }).previousSibling?.textContent).toBe('1')
-    expect(screen.getByText('Due within 24 h').previousSibling?.textContent).toBe('1')
+    expect(screen.getByRole('heading', { level: 2 }).textContent).toMatch(/^Today /)
+    expect(screen.getByText('1 overdue · 1 due today')).toBeTruthy()
     const titles = (name: string) => within(screen.getByRole('list', { name })).getAllByRole('button').map((b) => b.querySelector('.title')?.textContent)
     expect(titles('Overdue')).toEqual(['late'])
-    expect(titles('This week')).toEqual(['later'])
+    expect(titles('Today')).toEqual(['tonight'])
     expect(screen.getAllByText('dev').length).toBeGreaterThan(0)
-    expect(screen.queryByText('next month')).toBeNull()
-    expect(screen.queryByText('finished')).toBeNull()
+    expect(screen.queryByRole('list', { name: 'This week' })).toBeNull()
+    expect(document.querySelector('.dash-agenda')?.textContent).not.toMatch(/tomorrow|finished/)
     fireEvent.click(screen.getByText('late'))
     expect(onSelectTask).toHaveBeenCalledWith('late')
     await screen.findByRole('img', { name: 'No task done in 18 weeks' })
@@ -47,7 +50,7 @@ describe('Dashboard', () => {
   it('says when nothing is due', async () => {
     storage.getStats.mockResolvedValue(noStats)
     render(<Dashboard tasks={[]} categories={[]} onSelectTask={vi.fn()} onFocus={vi.fn()} />)
-    expect(screen.getByText('Nothing due this week.')).toBeTruthy()
+    expect(screen.getByText('Nothing due today.')).toBeTruthy()
     await screen.findByRole('img')
   })
 
@@ -99,7 +102,7 @@ describe('Dashboard', () => {
 
   it('shows 6 due rows, then expands the rest and folds them back', async () => {
     storage.getStats.mockResolvedValue(noStats)
-    const tasks = Array.from({ length: 9 }, (_, i) => task(`t${i}`, { dueDate: inHours(i - 3) }))
+    const tasks = Array.from({ length: 9 }, (_, i) => task(`t${i}`, { dueDate: inHours(i - 12) }))
     render(<Dashboard tasks={tasks} categories={categories} onSelectTask={vi.fn()} onFocus={vi.fn()} />)
     const rows = () => [...document.querySelectorAll('.dash-agenda .dash-row .title')].map((t) => t.textContent)
     expect(rows()).toEqual(['t0', 't1', 't2', 't3', 't4', 't5'])
@@ -130,15 +133,17 @@ describe('Dashboard', () => {
       render(<Dashboard tasks={tasks} categories={planCategories} onSelectTask={vi.fn()} onFocus={onFocus} />)
       const card = screen.getByRole('region', { name: 'Planning' })
       expect(within(card).getAllByRole('button').map((b) => b.textContent)).toEqual(['RAG', 'MuslimAI'])
-      expect(within(card).getByRole('list').textContent).toMatch(/RAG.*index.*stats.*MuslimAI.*jarvis later/)
-      expect(within(card).getByText('No date: task_manager')).toBeTruthy()
-      expect(within(card).queryByText(/overlap/)).toBeNull()
+      // The chart only: no task list, no notes.
+      expect(within(card).queryByRole('list')).toBeNull()
+      expect(within(card).queryByText(/No date/)).toBeNull()
+      expect(card.querySelector('.plan-bar[title*="index"]')?.getAttribute('title')).toMatch(/index\n.*stats/)
+      expect(card.querySelectorAll('.plan-bar.overlap')).toHaveLength(0)
       fireEvent.click(within(card).getByRole('button', { name: 'MuslimAI' }))
       expect(onFocus).toHaveBeenCalledWith('mai')
       await screen.findByRole('img')
     })
 
-    it('warns when two side projects overlap, and marks an overdue bar', async () => {
+    it('edges overlapping side projects in red, and marks an overdue bar', async () => {
       storage.getStats.mockResolvedValue(noStats)
       const tasks = [
         task('a', { category: 'rag', dueDate: days(-1) }),
@@ -147,7 +152,10 @@ describe('Dashboard', () => {
       ]
       render(<Dashboard tasks={tasks} categories={planCategories} onSelectTask={vi.fn()} onFocus={vi.fn()} />)
       const card = screen.getByRole('region', { name: 'Planning' })
-      expect(within(card).getByText('RAG and MuslimAI overlap')).toBeTruthy()
+      expect(within(card).queryByText(/overlap/)).toBeNull()
+      const overlap = [...card.querySelectorAll('.plan-bar.overlap')]
+      expect(overlap).toHaveLength(2)
+      expect(overlap.map((b) => b.getAttribute('title')?.split('\n').at(-1))).toEqual(['Overlaps MuslimAI', 'Overlaps RAG'])
       expect(card.querySelectorAll('.plan-bar.overdue')).toHaveLength(1)
       await screen.findByRole('img')
     })

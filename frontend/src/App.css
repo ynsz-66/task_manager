@@ -1416,16 +1416,23 @@ button.danger {
 
 /* ---------- Dashboard strip ---------- */
 
-/* Same column as the board: agenda on the left, activity as wide as its content on the right.
-   The agenda keeps 20rem: below that the activity shrinks (its heatmap scrolls) instead of crushing the tiles. */
+/* Same column as the board: today's agenda on the left (the answer), planning and activity stacked on the right.
+   Stretch: both columns end on the same line, no hole under the shorter one. The agenda keeps 20rem. */
 .dashboard {
   max-width: 87.5rem;
   margin: 0 auto;
   padding: 0.5rem 1.5rem 0.5rem;
   display: grid;
-  grid-template-columns: minmax(20rem, 1fr) auto;
+  grid-template-columns: minmax(20rem, 1fr) minmax(0, 1fr);
   gap: 1rem;
-  align-items: start;
+}
+
+/* Planning at its height, activity fills the rest of the column down to the agenda's bottom. */
+.dash-side {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: 1rem;
+  min-width: 0;
 }
 
 .dash-card {
@@ -1445,46 +1452,31 @@ button.danger {
   color: var(--muted);
 }
 
-.dash-tiles {
-  display: flex;
-  gap: 0.5rem;
+/* Title of the agenda: the day, then the counts in one line. */
+.dash-today {
   margin-bottom: 0.75rem;
 }
 
-.dash-tiles .tile {
-  flex: 1;
-  display: grid;
-  gap: 0.125rem;
-  padding: 0.75rem 1rem;
-  border-radius: 0.875rem;
-  background: var(--fill);
-}
-
-.dash-tiles .tile strong {
-  font: 700 1.875rem/1 var(--display);
+.dash-today h2 {
+  margin: 0;
+  font: 700 1.375rem/1.2 var(--display);
   letter-spacing: -0.02em;
-  font-variant-numeric: tabular-nums;
 }
 
-.dash-tiles .tile span {
-  font-size: 0.8125rem;
+.dash-today h2 span {
+  margin-left: 0.25rem;
+  font-weight: 500;
   color: var(--muted);
 }
 
-.dash-tiles .tile.overdue {
-  background: color-mix(in srgb, var(--danger) 11%, transparent);
+.dash-today p {
+  margin: 0.125rem 0 0;
+  font-size: 0.875rem;
+  color: var(--muted);
 }
 
-.dash-tiles .tile.overdue strong {
+.dash-today p.overdue {
   color: var(--danger);
-}
-
-.dash-tiles .tile.soon {
-  background: color-mix(in srgb, var(--warning) 12%, transparent);
-}
-
-.dash-tiles .tile.soon strong {
-  color: var(--warning);
 }
 
 .dash-group + .dash-group {
@@ -1599,14 +1591,10 @@ button.danger {
 }
 
 /* ---------- Planning: one bar per category, labels on the left ---------- */
-.dash-planning {
-  grid-column: 1 / -1;
-}
-
 .plan-chart {
   display: grid;
-  gap: 0.25rem;
-  margin: 0.5rem 0 0.75rem;
+  gap: 0.375rem;
+  margin: 0.5rem 0 0;
 }
 
 .plan-row {
@@ -1682,6 +1670,16 @@ button.danger {
   box-shadow: 0 0 0 1.5px var(--panel), 0 0 0 3px var(--danger);
 }
 
+/* Two side projects scheduled on the same days: dashed red edge (solid ring = overdue). */
+.plan-bar.overlap {
+  outline: 1.5px dashed var(--danger);
+  outline-offset: 1.5px;
+}
+
+.plan-bar.overdue.overlap {
+  outline-offset: 3.5px;
+}
+
 .plan-axis {
   position: relative;
   height: 1rem;
@@ -1702,39 +1700,6 @@ button.danger {
 /* The last one ends at its day: it never sticks out of the card. */
 .plan-axis span:last-child:not(:first-child) {
   transform: translateX(-100%);
-}
-
-.plan-list {
-  margin: 0;
-  padding-left: 0.5rem;
-  /* Inside: the li clips its overflow (ellipsis), which would hide an outside marker. */
-  list-style-position: inside;
-  font-size: 0.875rem;
-}
-
-.plan-list li {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  line-height: 1.8;
-}
-
-.plan-list strong {
-  margin-right: 0.5rem;
-}
-
-.plan-list span,
-.plan-note {
-  color: var(--muted);
-}
-
-.plan-note {
-  margin: 0.5rem 0 0;
-  font-size: 0.8125rem;
-}
-
-.plan-note.warn {
-  color: var(--warning);
 }
 
 @keyframes fade-up {
