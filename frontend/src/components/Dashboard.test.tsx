@@ -8,7 +8,10 @@ const storage = vi.hoisted(() => ({ getStats: vi.fn() }))
 vi.mock('../services/taskStorage', () => ({ taskStorage: storage }))
 
 describe('Dashboard', () => {
-  afterEach(cleanup)
+  afterEach(() => {
+    cleanup()
+    vi.useRealTimers()
+  })
 
   const categories = [
     { id: 'c1', name: 'dev' },
@@ -20,6 +23,11 @@ describe('Dashboard', () => {
   const noStats = { donePerDay: [], doneByCategory: [], overdue: 0, dueSoon: 0 }
 
   it('lists the open tasks overdue or due today, soonest first, and nothing later', async () => {
+    // Noon: "tonight" is still ahead and still today, whenever the suite runs.
+    const noon = new Date()
+    noon.setHours(12, 0, 0, 0)
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(noon)
     storage.getStats.mockResolvedValue(noStats)
     const onSelectTask = vi.fn()
     const tomorrow = new Date()
@@ -29,7 +37,7 @@ describe('Dashboard', () => {
     tonight.setHours(23, 59, 0, 0)
     const tasks = [
       task('tomorrow', { dueDate: tomorrow.toISOString() }),
-      task('late', { dueDate: inHours(-2) }),
+      task('late', { dueDate: new Date(noon.getTime() - 2 * hour).toISOString() }),
       task('tonight', { dueDate: tonight.toISOString() }),
       task('finished', { done: true, dueDate: inHours(-5) }),
     ]
@@ -38,7 +46,7 @@ describe('Dashboard', () => {
     expect(screen.getByText('1 overdue · 1 due today')).toBeTruthy()
     const titles = (name: string) => within(screen.getByRole('list', { name })).getAllByRole('button').map((b) => b.querySelector('.title')?.textContent)
     expect(titles('Overdue')).toEqual(['late'])
-    expect(titles('Today')).toEqual(['tonight'])
+    expect(titles('Due today')).toEqual(['tonight'])
     expect(screen.getAllByText('dev').length).toBeGreaterThan(0)
     expect(screen.queryByRole('list', { name: 'This week' })).toBeNull()
     expect(document.querySelector('.dash-agenda')?.textContent).not.toMatch(/tomorrow|finished/)
@@ -108,6 +116,8 @@ describe('Dashboard', () => {
     expect(rows()).toEqual(['t0', 't1', 't2', 't3', 't4', 't5'])
     fireEvent.click(screen.getByRole('button', { name: 'Show 3 more' }))
     expect(rows()).toHaveLength(9)
+    // Expanded: the side column stops stretching (CSS on data-expanded).
+    expect(screen.getByRole('region', { name: 'Dashboard' }).dataset.expanded).toBe('true')
     fireEvent.click(screen.getByRole('button', { name: 'Show less' }))
     expect(rows()).toHaveLength(6)
     await screen.findByRole('img')
@@ -156,6 +166,8 @@ describe('Dashboard', () => {
       const overlap = [...card.querySelectorAll('.plan-bar.overlap')]
       expect(overlap).toHaveLength(2)
       expect(overlap.map((b) => b.getAttribute('title')?.split('\n').at(-1))).toEqual(['Overlaps MuslimAI', 'Overlaps RAG'])
+      // Also as text for screen readers.
+      expect(overlap[0].querySelector('.sr-only')?.textContent).toMatch(/b, Overlaps MuslimAI$/)
       expect(card.querySelectorAll('.plan-bar.overdue')).toHaveLength(1)
       await screen.findByRole('img')
     })

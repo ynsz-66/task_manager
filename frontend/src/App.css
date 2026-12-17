@@ -1435,6 +1435,22 @@ button.danger {
   min-width: 0;
 }
 
+/* Expanded agenda ("Show N more"): the side keeps its height instead of stretching the activity card. */
+.dashboard[data-expanded] .dash-side {
+  align-self: start;
+}
+
+/* Read by screen readers, not shown. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .dash-card {
   min-width: 0;
   padding: 1rem 1.125rem;

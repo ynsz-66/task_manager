@@ -177,6 +177,7 @@ function Planning({ tasks, categories, onFocus }: { tasks: Task[]; categories: C
                     <span>{r.category.name}</span>
                   </button>
                   <div className="plan-track">
+                    {/* The tasks and overlaps also as text: a title on a div isn't read by screen readers nor shown on touch. */}
                     <div
                       className={['plan-bar', r.overdue && 'overdue', overlapping.has(r.category.name) && 'overlap'].filter(Boolean).join(' ')}
                       data-flag={r.flag ?? undefined}
@@ -187,7 +188,14 @@ function Planning({ tasks, categories, onFocus }: { tasks: Task[]; categories: C
                         ...r.tasks.map((t) => `${dayMonth(new Date(t.dueDate))} ${t.title}`),
                         ...pairs.filter((p) => p.includes(r.category.name)).map((p) => `Overlaps ${p.find((n) => n !== r.category.name)}`),
                       ].join('\n')}
-                    />
+                    >
+                      <span className="sr-only">
+                        {[
+                          ...r.tasks.map((t) => `${dayMonth(new Date(t.dueDate))} ${t.title}`),
+                          ...pairs.filter((p) => p.includes(r.category.name)).map((p) => `Overlaps ${p.find((n) => n !== r.category.name)}`),
+                        ].join(', ')}
+                      </span>
+                    </div>
                   </div>
                 </div>
               )
@@ -258,7 +266,7 @@ export function Dashboard({ tasks, categories, onSelectTask, onFocus }: Dashboar
   const dueToday = due.filter((t) => !overdue.includes(t))
   // First AGENDA_MAX rows in display order, unless expanded.
   let room = allDue ? due.length : AGENDA_MAX
-  const shown = ([['Overdue', overdue], ['Today', dueToday]] as const).map(([name, list]): [string, DueTask[]] => {
+  const shown = ([['Overdue', overdue], ['Due today', dueToday]] as const).map(([name, list]): [string, DueTask[]] => {
     const kept = list.slice(0, room)
     room -= kept.length
     return [name, kept]
@@ -266,7 +274,7 @@ export function Dashboard({ tasks, categories, onSelectTask, onFocus }: Dashboar
   const summary = [overdue.length > 0 && `${overdue.length} overdue`, dueToday.length > 0 && `${dueToday.length} due today`].filter(Boolean).join(' · ')
 
   return (
-    <section className="dashboard" aria-label="Dashboard">
+    <section className="dashboard" aria-label="Dashboard" data-expanded={allDue || undefined}>
       <div className="dash-card dash-agenda">
         <div className="dash-today">
           <h2>
