@@ -46,7 +46,8 @@ The website requires logging in (single account, no sign-up); the MCP server aut
 - Checking a task checks its whole subtree; a `Done` column collects finished tasks
 - Due dates, with overdue and due-soon tasks highlighted on the board
 - Color flags on tasks (yellow, blue, red, green, purple)
-- Keyboard first: Vim-style navigation, `⌘K` command palette, press `?` for every shortcut
+- Keyboard first: Vim-style navigation, `⌘K` command palette, `Space Space` to jump to a category, press `?` for every shortcut
+- Dashboard (`s`): tasks due this week, an activity heatmap, and a **Planning** timeline (one bar per category, from its first to its last due date)
 - Focus mode (`f`): one category full width; otherwise 3 columns in view, the rest scroll sideways
 - Light / dark theme, mobile friendly
 
@@ -168,6 +169,8 @@ npm run dev    # http://localhost:5173
 
 The Vite dev server proxies `/api` to the back end.
 
+**From your phone (optional):** with [Tailscale](https://tailscale.com) on both devices, run `tailscale serve --bg 5173` and open `https://<machine>.<tailnet>.ts.net`. Vite listens on `127.0.0.1` and accepts `.ts.net` hosts for this; the HTTPS address keeps the `Secure` session cookies working.
+
 ### 3. Create your account
 
 There is no sign-up page: create the account directly in the database (password prompted, 12+ characters):
@@ -205,6 +208,8 @@ npm --prefix backend test            # node:test (auth, logger)
 (cd mcp && .venv/bin/python -m unittest)   # MCP client
 npm --prefix backend run typecheck
 ```
+
+`test-api.sh` runs against a real database: it deletes **every** checked task there (`DELETE /api/tasks?done=true`). Point it at a dev database, never at production.
 
 Optional: `git config core.hooksPath .githooks` runs the relevant tests before each push.
 
