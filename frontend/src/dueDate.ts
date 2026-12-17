@@ -10,7 +10,7 @@ export function dueStatus(iso: string, now = new Date()): DueStatus {
   return left < 0 ? 'overdue' : left < DAY_MS ? 'soon' : 'later'
 }
 
-function startOfDay(date: Date) {
+export function startOfDay(date: Date) {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime()
 }
 

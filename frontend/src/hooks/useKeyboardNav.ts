@@ -26,11 +26,13 @@ export type Command =
   | 'leaveFocus'
   | 'prevColumn'
   | 'nextColumn'
+  | 'categories'
 
 // `e.key`, not `e.code`: the character typed, whatever the keyboard layout.
 const COMMANDS: Record<string, Command> = {
   x: 'toggle',
-  ' ': 'toggle',
+  // Space is a leader key (Neovim style): alone it does nothing.
+  '  ': 'categories',
   o: 'add',
   a: 'addSubtask',
   i: 'edit',
@@ -52,7 +54,7 @@ const COMMANDS: Record<string, Command> = {
   f: 'focus',
 }
 const MOTIONS = new Set<string>(['h', 'j', 'k', 'l', 'gg', 'G'])
-/** Time allowed between the two keys of `dd` / `gg`. */
+/** Time allowed between the two keys of `dd` / `gg` / Space Space. */
 export const PREFIX_TIMEOUT_MS = 500
 
 /** A field where the keys are text. */
@@ -106,7 +108,9 @@ export function useKeyboardNav(columns: NavColumn[], onCommand: (command: Comman
       const prefix = pending.current
       pending.current = null
       if (prefix?.key === key && Date.now() - prefix.at < PREFIX_TIMEOUT_MS) key += key
-      else if (key === 'd' || key === 'g') {
+      else if (key === 'd' || key === 'g' || key === ' ') {
+        // Space would scroll the page.
+        e.preventDefault()
         pending.current = { key, at: Date.now() }
         return
       }

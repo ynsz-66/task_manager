@@ -50,4 +50,12 @@ describe('CommandPalette', () => {
     fireEvent.change(input, { target: { value: 'zzz' } })
     expect(screen.getByText('No match')).toBeTruthy()
   })
+
+  it('takes a placeholder, also its label, defaulting to the search one', () => {
+    const { unmount } = render(<CommandPalette items={[]} onClose={vi.fn()} />)
+    expect(screen.getByRole('combobox', { hidden: true }).getAttribute('placeholder')).toBe('Search a command, a task or a category')
+    unmount()
+    render(<CommandPalette items={[]} onClose={vi.fn()} placeholder="Focus a category" />)
+    expect(screen.getByRole('combobox', { hidden: true, name: 'Focus a category' }).getAttribute('placeholder')).toBe('Focus a category')
+  })
 })

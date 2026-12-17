@@ -1416,13 +1416,14 @@ button.danger {
 
 /* ---------- Dashboard strip ---------- */
 
-/* Same column as the board: agenda on the left, activity as wide as its content on the right. */
+/* Same column as the board: agenda on the left, activity as wide as its content on the right.
+   The agenda keeps 20rem: below that the activity shrinks (its heatmap scrolls) instead of crushing the tiles. */
 .dashboard {
   max-width: 87.5rem;
   margin: 0 auto;
   padding: 0.5rem 1.5rem 0.5rem;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(20rem, 1fr) auto;
   gap: 1rem;
   align-items: start;
 }
@@ -1587,11 +1588,153 @@ button.danger {
   margin: 0.375rem 0 0;
 }
 
-/* The year: as wide as the heatmap, the bars below it. */
+/* The year: as wide as the heatmap, the bars below it. minmax(0): a grid item never shrinks below its
+   min-content, which would pin the column to the heatmap's width and push the bars and legend out of a narrow card
+   (the heatmap scrolls instead). */
 .dash-year {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
   max-width: 42rem;
+}
+
+/* ---------- Planning: one bar per category, labels on the left ---------- */
+.dash-planning {
+  grid-column: 1 / -1;
+}
+
+.plan-chart {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0.5rem 0 0.75rem;
+}
+
+.plan-row {
+  display: grid;
+  grid-template-columns: 9rem minmax(0, 1fr);
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.plan-name {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  min-height: 2rem;
+  padding: 0 0.5rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: none;
+  color: inherit;
+  font: 500 0.875rem var(--sans);
+  text-align: left;
+  cursor: pointer;
+}
+
+.plan-name span:last-child {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.plan-name:hover {
+  background: var(--fill);
+}
+
+.plan-track {
+  position: relative;
+  height: 1.25rem;
+  border-radius: 0.375rem;
+  background: color-mix(in srgb, var(--fill) 40%, transparent);
+}
+
+/* Now line, continuous across the rows (--now set on .plan-chart). */
+.plan-track::before {
+  content: '';
+  position: absolute;
+  top: -0.125rem;
+  bottom: -0.125rem;
+  left: var(--now);
+  width: 2px;
+  background: var(--danger);
+  opacity: 0.6;
+  z-index: 1;
+}
+
+.plan-bar {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  min-width: 0.5rem;
+  border-radius: 0.375rem;
+  background: color-mix(in srgb, var(--muted) 45%, transparent);
+}
+
+.plan-bar[data-flag='yellow'] { background: var(--flag-yellow); }
+.plan-bar[data-flag='blue'] { background: var(--flag-blue); }
+.plan-bar[data-flag='red'] { background: var(--flag-red); }
+.plan-bar[data-flag='green'] { background: var(--flag-green); }
+.plan-bar[data-flag='purple'] { background: var(--flag-purple); }
+
+/* An overdue task in the row: alert ring, with a panel-colored gap so it shows on a red bar too. */
+.plan-bar.overdue {
+  box-shadow: 0 0 0 1.5px var(--panel), 0 0 0 3px var(--danger);
+}
+
+.plan-axis {
+  position: relative;
+  height: 1rem;
+  font-size: 0.6875rem;
+  color: var(--muted);
+}
+
+.plan-axis span {
+  position: absolute;
+  white-space: nowrap;
+}
+
+/* The first label starts at the edge, the others are centred on their day. */
+.plan-axis span + span {
+  transform: translateX(-50%);
+}
+
+/* The last one ends at its day: it never sticks out of the card. */
+.plan-axis span:last-child:not(:first-child) {
+  transform: translateX(-100%);
+}
+
+.plan-list {
+  margin: 0;
+  padding-left: 0.5rem;
+  /* Inside: the li clips its overflow (ellipsis), which would hide an outside marker. */
+  list-style-position: inside;
+  font-size: 0.875rem;
+}
+
+.plan-list li {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.8;
+}
+
+.plan-list strong {
+  margin-right: 0.5rem;
+}
+
+.plan-list span,
+.plan-note {
+  color: var(--muted);
+}
+
+.plan-note {
+  margin: 0.5rem 0 0;
+  font-size: 0.8125rem;
+}
+
+.plan-note.warn {
+  color: var(--warning);
 }
 
 @keyframes fade-up {
@@ -1638,6 +1781,16 @@ button.danger {
     grid-template-columns: minmax(0, 1fr);
     padding-left: 1rem;
     padding-right: 1rem;
+  }
+
+  .plan-row {
+    grid-template-columns: 6rem minmax(0, 1fr);
+    gap: 0.5rem;
+  }
+
+  /* No room for the weekly ticks: today and the end only. */
+  .plan-axis span:not(:first-child, :last-child) {
+    display: none;
   }
 }
 

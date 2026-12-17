@@ -30,7 +30,7 @@ describe('Dashboard', () => {
       task('next month', { dueDate: inHours(24 * 30) }),
       task('finished', { done: true, dueDate: inHours(-5) }),
     ]
-    render(<Dashboard tasks={tasks} categories={categories} onSelectTask={onSelectTask} />)
+    render(<Dashboard tasks={tasks} categories={categories} onSelectTask={onSelectTask} onFocus={vi.fn()} />)
     expect(screen.getByText('Overdue', { selector: 'span' }).previousSibling?.textContent).toBe('1')
     expect(screen.getByText('Due within 24 h').previousSibling?.textContent).toBe('1')
     const titles = (name: string) => within(screen.getByRole('list', { name })).getAllByRole('button').map((b) => b.querySelector('.title')?.textContent)
@@ -46,7 +46,7 @@ describe('Dashboard', () => {
 
   it('says when nothing is due', async () => {
     storage.getStats.mockResolvedValue(noStats)
-    render(<Dashboard tasks={[]} categories={[]} onSelectTask={vi.fn()} />)
+    render(<Dashboard tasks={[]} categories={[]} onSelectTask={vi.fn()} onFocus={vi.fn()} />)
     expect(screen.getByText('Nothing due this week.')).toBeTruthy()
     await screen.findByRole('img')
   })
@@ -55,7 +55,7 @@ describe('Dashboard', () => {
     const yesterday = new Date()
     yesterday.setDate(yesterday.getDate() - 1)
     storage.getStats.mockResolvedValue({ ...noStats, donePerDay: [{ date: localDay(new Date()), count: 4 }, { date: localDay(yesterday), count: 1 }] })
-    render(<Dashboard tasks={[]} categories={[]} onSelectTask={vi.fn()} />)
+    render(<Dashboard tasks={[]} categories={[]} onSelectTask={vi.fn()} onFocus={vi.fn()} />)
     expect(await screen.findByText('done in 18 weeks', { exact: false })).toBeTruthy()
     expect(storage.getStats).toHaveBeenCalledWith(weekSpan(52) + 1, Intl.DateTimeFormat().resolvedOptions().timeZone)
     let cells = [...document.querySelectorAll('.heatmap-scroll rect')]
@@ -65,33 +65,98 @@ describe('Dashboard', () => {
     expect(cells.at(-2)?.getAttribute('class')).toBe('cell lvl-1')
 
     fireEvent.click(screen.getByRole('button', { name: 'Year' }))
+    // The card keeps its title: the figcaptions say the span.
+    expect(screen.getByRole('heading', { name: 'Activity' })).toBeTruthy()
     expect(screen.getByText('done in the last year', { exact: false })).toBeTruthy()
     expect(screen.getByText('done in the last 12 weeks', { exact: false })).toBeTruthy()
     cells = [...document.querySelectorAll('.heatmap-scroll rect')]
     expect(cells).toHaveLength(weekSpan(52))
     expect(cells.filter((c) => c.getAttribute('class') !== 'cell lvl-0')).toHaveLength(2)
 
-    fireEvent.click(screen.getByRole('button', { name: 'Month' }))
+    fireEvent.click(screen.getByRole('button', { name: '18 weeks' }))
     expect(document.querySelectorAll('.heatmap-scroll rect')).toHaveLength(weekSpan(18))
   })
 
   it('reloads the stats when a task is ticked', async () => {
     storage.getStats.mockClear().mockResolvedValue(noStats)
-    const { rerender } = render(<Dashboard tasks={[task('a')]} categories={categories} onSelectTask={vi.fn()} />)
+    const { rerender } = render(<Dashboard tasks={[task('a')]} categories={categories} onSelectTask={vi.fn()} onFocus={vi.fn()} />)
     await screen.findByRole('img')
-    rerender(<Dashboard tasks={[task('a', { title: 'renamed' })]} categories={categories} onSelectTask={vi.fn()} />)
+    rerender(<Dashboard tasks={[task('a', { title: 'renamed' })]} categories={categories} onSelectTask={vi.fn()} onFocus={vi.fn()} />)
     expect(storage.getStats).toHaveBeenCalledTimes(1)
-    rerender(<Dashboard tasks={[task('a', { done: true })]} categories={categories} onSelectTask={vi.fn()} />)
+    rerender(<Dashboard tasks={[task('a', { done: true })]} categories={categories} onSelectTask={vi.fn()} onFocus={vi.fn()} />)
     expect(storage.getStats).toHaveBeenCalledTimes(2)
   })
 
   it('says so when loading fails, and still shows the agenda', async () => {
     storage.getStats.mockRejectedValue(new Error('down'))
-    render(<Dashboard tasks={[task('late', { dueDate: inHours(-2) })]} categories={categories} onSelectTask={vi.fn()} />)
+    render(<Dashboard tasks={[task('late', { dueDate: inHours(-2) })]} categories={categories} onSelectTask={vi.fn()} onFocus={vi.fn()} />)
     expect(await screen.findByText(/couldn’t be loaded/)).toBeTruthy()
     expect(screen.getByText('late')).toBeTruthy()
     storage.getStats.mockResolvedValue(noStats)
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
     expect(await screen.findByRole('img', { name: 'No task done in 18 weeks' })).toBeTruthy()
+  })
+
+  it('shows 6 due rows, then expands the rest and folds them back', async () => {
+    storage.getStats.mockResolvedValue(noStats)
+    const tasks = Array.from({ length: 9 }, (_, i) => task(`t${i}`, { dueDate: inHours(i - 3) }))
+    render(<Dashboard tasks={tasks} categories={categories} onSelectTask={vi.fn()} onFocus={vi.fn()} />)
+    const rows = () => [...document.querySelectorAll('.dash-agenda .dash-row .title')].map((t) => t.textContent)
+    expect(rows()).toEqual(['t0', 't1', 't2', 't3', 't4', 't5'])
+    fireEvent.click(screen.getByRole('button', { name: 'Show 3 more' }))
+    expect(rows()).toHaveLength(9)
+    fireEvent.click(screen.getByRole('button', { name: 'Show less' }))
+    expect(rows()).toHaveLength(6)
+    await screen.findByRole('img')
+  })
+
+  describe('planning', () => {
+    const planCategories = [
+      { id: 'rag', name: 'RAG' },
+      { id: 'mai', name: 'MuslimAI' },
+      { id: 'tm', name: 'task_manager' },
+    ]
+    const days = (d: number) => inHours(24 * d)
+
+    it('draws one row per dated category by start, and focuses a category from its name', async () => {
+      storage.getStats.mockResolvedValue(noStats)
+      const onFocus = vi.fn()
+      const tasks = [
+        task('jarvis later', { category: 'mai', dueDate: days(10) }),
+        task('index', { category: 'rag', dueDate: days(2) }),
+        task('stats', { category: 'rag', dueDate: days(3), parent: 'index' }),
+        task('maintain', { category: 'tm' }),
+      ]
+      render(<Dashboard tasks={tasks} categories={planCategories} onSelectTask={vi.fn()} onFocus={onFocus} />)
+      const card = screen.getByRole('region', { name: 'Planning' })
+      expect(within(card).getAllByRole('button').map((b) => b.textContent)).toEqual(['RAG', 'MuslimAI'])
+      expect(within(card).getByRole('list').textContent).toMatch(/RAG.*index.*stats.*MuslimAI.*jarvis later/)
+      expect(within(card).getByText('No date: task_manager')).toBeTruthy()
+      expect(within(card).queryByText(/overlap/)).toBeNull()
+      fireEvent.click(within(card).getByRole('button', { name: 'MuslimAI' }))
+      expect(onFocus).toHaveBeenCalledWith('mai')
+      await screen.findByRole('img')
+    })
+
+    it('warns when two side projects overlap, and marks an overdue bar', async () => {
+      storage.getStats.mockResolvedValue(noStats)
+      const tasks = [
+        task('a', { category: 'rag', dueDate: days(-1) }),
+        task('b', { category: 'rag', dueDate: days(5) }),
+        task('c', { category: 'mai', dueDate: days(3) }),
+      ]
+      render(<Dashboard tasks={tasks} categories={planCategories} onSelectTask={vi.fn()} onFocus={vi.fn()} />)
+      const card = screen.getByRole('region', { name: 'Planning' })
+      expect(within(card).getByText('RAG and MuslimAI overlap')).toBeTruthy()
+      expect(card.querySelectorAll('.plan-bar.overdue')).toHaveLength(1)
+      await screen.findByRole('img')
+    })
+
+    it('says when nothing is scheduled', async () => {
+      storage.getStats.mockResolvedValue(noStats)
+      render(<Dashboard tasks={[]} categories={planCategories} onSelectTask={vi.fn()} onFocus={vi.fn()} />)
+      expect(within(screen.getByRole('region', { name: 'Planning' })).getByText('Nothing scheduled.')).toBeTruthy()
+      await screen.findByRole('img')
+    })
   })
 })

@@ -209,10 +209,10 @@ describe('Board keyboard: commands', () => {
     expect(selectedTitle()).toBe('sub one')
   })
 
-  it('Space checks too, x in Done unchecks', () => {
+  it('Space no longer checks, x in Done unchecks', () => {
     const { board } = renderBoard()
     press('j', ' ')
-    expect(board.changeTask).toHaveBeenLastCalledWith('t1', { done: true })
+    expect(board.changeTask).not.toHaveBeenCalled()
     fireEvent.click(screen.getByText('finished'))
     press('x')
     expect(board.changeTask).toHaveBeenLastCalledWith('d1', { done: false })
@@ -426,6 +426,33 @@ describe('Board keyboard: palette', () => {
     fireEvent.change(input, { target: { value: 'go to task three' } })
     fireEvent.keyDown(input, { key: 'Enter' })
     expect(selectedTitle()).toBe('three')
+  })
+})
+
+describe('Board keyboard: Space Space', () => {
+  const pick = (query: string) => {
+    press(' ', ' ')
+    const input = screen.getByRole('combobox', { hidden: true, name: 'Focus a category' })
+    fireEvent.change(input, { target: { value: query } })
+    fireEvent.keyDown(input, { key: 'Enter' })
+  }
+
+  it('lists the categories only, not Done, and focuses the picked one', () => {
+    const { callbacks } = renderBoard()
+    press(' ', ' ')
+    const details = [...document.querySelectorAll('.palette-detail')].map((d) => d.textContent)
+    expect(details).toEqual(['A', 'B', 'C', 'Other'])
+    fireEvent.keyDown(screen.getByRole('combobox', { hidden: true }), { key: 'Escape' })
+    fireEvent(screen.getByRole('dialog', { hidden: true }), new Event('cancel', { cancelable: true }))
+    expect(screen.queryByRole('combobox', { hidden: true })).toBeNull()
+    pick('oth')
+    expect(callbacks.onFocus).toHaveBeenCalledWith('other')
+  })
+
+  it('switches the category from focus mode too', () => {
+    const { callbacks } = renderBoard(initialTasks, 'a')
+    pick('b')
+    expect(callbacks.onFocus).toHaveBeenCalledWith('b')
   })
 })
 

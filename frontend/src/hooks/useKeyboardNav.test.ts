@@ -127,6 +127,44 @@ describe('useKeyboardNav', () => {
     expect(onCommand).toHaveBeenCalledWith('delete', expect.objectContaining({ task: 't1' }))
   })
 
+  it('Space Space sends categories; a single Space, Space j Space or a late Space does nothing', () => {
+    const { onCommand } = renderNav()
+    press(' ')
+    expect(onCommand).not.toHaveBeenCalled()
+    press('j')
+    press(' ')
+    expect(onCommand).not.toHaveBeenCalled()
+    vi.advanceTimersByTime(PREFIX_TIMEOUT_MS + 1)
+    press(' ')
+    expect(onCommand).not.toHaveBeenCalled()
+    press(' ')
+    expect(onCommand).toHaveBeenCalledExactlyOnceWith('categories', expect.objectContaining({ task: 't1' }))
+  })
+
+  it('keeps the page from scrolling on Space, but leaves it to fields, dialogs and focused buttons', () => {
+    const { onCommand } = renderNav()
+    const space = (target: EventTarget) => {
+      const e = new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true })
+      act(() => {
+        target.dispatchEvent(e)
+      })
+      return e.defaultPrevented
+    }
+    expect(space(document.body)).toBe(true)
+    vi.advanceTimersByTime(PREFIX_TIMEOUT_MS + 1)
+    const button = document.body.appendChild(document.createElement('button'))
+    expect(space(button)).toBe(false)
+    expect(space(button)).toBe(false)
+    const input = document.body.appendChild(document.createElement('input'))
+    expect(space(input)).toBe(false)
+    expect(space(input)).toBe(false)
+    const dialog = document.body.appendChild(document.createElement('dialog'))
+    dialog.setAttribute('open', '')
+    space(document.body)
+    space(document.body)
+    expect(onCommand).not.toHaveBeenCalled()
+  })
+
   it('ignores keys typed in a field, with a modifier, or while a dialog is open', () => {
     const { result, onCommand } = renderNav()
     const input = document.body.appendChild(document.createElement('input'))

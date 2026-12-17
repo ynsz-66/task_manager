@@ -1,16 +1,20 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import type { Category, Stats, Task } from '../types'
 import { taskStorage } from '../services/taskStorage'
-import { dueStatus, fillDays, fillWeeks, localDay, weekSpan } from '../dueDate'
+import { dueStatus, fillDays, fillWeeks, localDay, startOfDay, weekSpan } from '../dueDate'
 import { categoryColor } from '../categoryColor'
 import { DueBadge } from './TaskItem'
+import { NEAR_DAYS, dayOffset, overlaps, planRows, planScale } from '../planning'
 
 const WEEKS = 12
 /** Heatmap length: 52 weeks + this one stay within the API's 366 days. */
 const HEAT_WEEKS = 52
 /** Compact heatmap shown by default. */
 const RECENT_WEEKS = 18
-const WEEK_MS = 7 * 24 * 60 * 60 * 1000
+const DAY_MS = 24 * 60 * 60 * 1000
+const WEEK_MS = 7 * DAY_MS
+/** Due rows shown before "Show N more". */
+const AGENDA_MAX = 6
 // Chart geometry (SVG units, scaled to the card width).
 const WIDTH = 360
 const HEIGHT = 96
@@ -135,21 +139,100 @@ function Heatmap({ days, compact = false }: { days: ReturnType<typeof fillDays>;
   )
 }
 
+const dayMonth = (date: Date) => date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
+const pct = (fraction: number) => `${(fraction * 100).toFixed(2)}%`
+
+/** Gantt-like strip: one bar per category from its first to its last open due date, days first then compressed. */
+function Planning({ tasks, categories, onFocus }: { tasks: Task[]; categories: Category[]; onFocus: (id: string) => void }) {
+  const now = new Date()
+  const { rows, undated } = planRows(tasks, categories, now)
+  const pairs = overlaps(rows)
+  const span = Math.max(0, ...rows.map((r) => dayOffset(r.end, now) + 1))
+  const scale = planScale(span)
+  const dayAt = (d: number) => new Date(now.getFullYear(), now.getMonth(), now.getDate() + d)
+  // Weekly day ticks, then the first of each month in the compressed part, and the last day.
+  const ticks = [0, 7, 14, 21].map((day) => ({ day, label: day === 0 ? 'Today' : dayMonth(dayAt(day)) }))
+  const later: typeof ticks = []
+  for (let m = new Date(now.getFullYear(), now.getMonth() + 1, 1); dayOffset(m, now) < span; m.setMonth(m.getMonth() + 1)) {
+    if (dayOffset(m, now) > NEAR_DAYS) later.push({ day: dayOffset(m, now), label: m.toLocaleDateString('en-GB', { month: 'short' }) })
+  }
+  if (span > NEAR_DAYS) later.push({ day: span - 1, label: dayMonth(dayAt(span - 1)) })
+  // Too close to the previous tick: the labels would overlap.
+  for (const t of later) if (scale(t.day) - scale(ticks[ticks.length - 1].day) > 0.07) ticks.push(t)
+  return (
+    <section className="dash-card dash-planning" aria-label="Planning">
+      <h3>Planning</h3>
+      {rows.length === 0 ? (
+        <p className="dash-empty">Nothing scheduled.</p>
+      ) : (
+        <>
+          {/* The now line sits inside today: overdue bars start left of it. */}
+          <div className="plan-chart" style={{ '--now': pct(scale((now.getTime() - startOfDay(now)) / DAY_MS)) } as CSSProperties}>
+            {rows.map((r) => {
+              const left = scale(dayOffset(r.start, now))
+              return (
+                <div key={r.category.id} className="plan-row">
+                  <button type="button" className="plan-name" onClick={() => onFocus(r.category.id)}>
+                    <span className="cat-dot" style={{ background: categoryColor(r.category) }} aria-hidden="true" />
+                    <span>{r.category.name}</span>
+                  </button>
+                  <div className="plan-track">
+                    <div
+                      className={r.overdue ? 'plan-bar overdue' : 'plan-bar'}
+                      data-flag={r.flag ?? undefined}
+                      // min(): a bar at the far end keeps its min-width inside the track.
+                      style={{ left: `min(${pct(left)}, 100% - 0.5rem)`, width: pct(scale(dayOffset(r.end, now) + 1) - left) }}
+                      title={[r.category.name, ...r.tasks.map((t) => `${dayMonth(new Date(t.dueDate))} ${t.title}`)].join('\n')}
+                    />
+                  </div>
+                </div>
+              )
+            })}
+            <div className="plan-row" aria-hidden="true">
+              <span />
+              <div className="plan-axis">
+                {ticks.map((t) => (
+                  <span key={t.day} style={{ left: pct(scale(t.day)) }}>
+                    {t.label}
+                  </span>
+                ))}
+              </div>
+            </div>
+          </div>
+          <ol className="plan-list">
+            {rows.map((r) => (
+              <li key={r.category.id}>
+                <strong>{r.category.name}</strong>
+                <span>{r.tasks.map((t) => `${dayMonth(new Date(t.dueDate))} ${t.title}`).join(' · ')}</span>
+              </li>
+            ))}
+          </ol>
+        </>
+      )}
+      {undated.length > 0 && <p className="plan-note">No date: {undated.join(', ')}</p>}
+      {pairs.length > 0 && <p className="plan-note warn">{pairs.map(([a, b]) => `${a} and ${b} overlap`).join('; ')}</p>}
+    </section>
+  )
+}
+
 interface DashboardProps {
   /** The board's tasks and categories: the counts and the due list come from them, not from the API, so they follow every change. */
   tasks: Task[]
   categories: Category[]
   /** Clicking a task in the due list. */
   onSelectTask: (id: string) => void
+  /** Clicking a category name in the planning: focus mode on it. */
+  onFocus: (id: string) => void
 }
 
 type DueTask = Task & { dueDate: string }
 
 // Dashboard strip above the board: due counts and this week's agenda, then the activity heatmap (18 weeks, or the year).
-export function Dashboard({ tasks, categories, onSelectTask }: DashboardProps) {
+export function Dashboard({ tasks, categories, onSelectTask, onFocus }: DashboardProps) {
   const [stats, setStats] = useState<Stats | null>(null)
   const [failed, setFailed] = useState(false)
   const [year, setYear] = useState(false)
+  const [allDue, setAllDue] = useState(false)
   const [attempt, setAttempt] = useState(0)
   const doneCount = tasks.filter((t) => t.done).length
 
@@ -185,6 +268,13 @@ export function Dashboard({ tasks, categories, onSelectTask }: DashboardProps) {
     ['Today', dueToday],
     ['This week', due.filter((t) => !overdue.includes(t) && !dueToday.includes(t))],
   ]
+  // First AGENDA_MAX rows in display order, unless expanded.
+  let room = allDue ? due.length : AGENDA_MAX
+  const shown = groups.map(([name, list]): [string, DueTask[]] => {
+    const kept = list.slice(0, room)
+    room -= kept.length
+    return [name, kept]
+  })
   const soonCount = due.filter((t) => dueStatus(t.dueDate, now) === 'soon').length
 
   return (
@@ -203,7 +293,7 @@ export function Dashboard({ tasks, categories, onSelectTask }: DashboardProps) {
         {due.length === 0 ? (
           <p className="dash-empty">Nothing due this week.</p>
         ) : (
-          groups.map(
+          shown.map(
             ([name, list]) =>
               list.length > 0 && (
                 <div key={name} className="dash-group">
@@ -227,12 +317,17 @@ export function Dashboard({ tasks, categories, onSelectTask }: DashboardProps) {
               ),
           )
         )}
+        {due.length > AGENDA_MAX && (
+          <button type="button" className="link" onClick={() => setAllDue(!allDue)}>
+            {allDue ? 'Show less' : `Show ${due.length - AGENDA_MAX} more`}
+          </button>
+        )}
       </div>
       <div className="dash-card dash-activity">
         <div className="dash-head">
-          <h3>{year ? 'Last 12 months' : 'Activity'}</h3>
+          <h3>Activity</h3>
           <button type="button" className="link" aria-expanded={year} onClick={() => setYear(!year)}>
-            {year ? 'Month' : 'Year'}
+            {year ? '18 weeks' : 'Year'}
           </button>
         </div>
         {failed ? (
@@ -255,6 +350,7 @@ export function Dashboard({ tasks, categories, onSelectTask }: DashboardProps) {
           <Heatmap compact days={fillDays(stats.donePerDay, weekSpan(RECENT_WEEKS))} />
         )}
       </div>
+      <Planning tasks={tasks} categories={categories} onFocus={onFocus} />
     </section>
   )
 }

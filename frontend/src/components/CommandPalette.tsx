@@ -3,7 +3,15 @@ import { useModalDialog } from '../hooks/useModalDialog'
 import { filterItems, type PaletteItem } from '../keyboardNav'
 
 // Cmd/Ctrl+K palette (native <dialog>, ConfirmDialog styles): type to filter, ↑ ↓ to pick, Enter to run.
-export function CommandPalette({ items, onClose }: { items: PaletteItem[]; onClose: () => void }) {
+export function CommandPalette({
+  items,
+  onClose,
+  placeholder = 'Search a command, a task or a category',
+}: {
+  items: PaletteItem[]
+  onClose: () => void
+  placeholder?: string
+}) {
   const ref = useModalDialog()
   const listRef = useRef<HTMLUListElement>(null)
   const [query, setQuery] = useState('')
@@ -41,8 +49,8 @@ export function CommandPalette({ items, onClose }: { items: PaletteItem[]; onClo
         aria-expanded="true"
         aria-controls="palette-list"
         aria-activedescendant={shown[current] && `palette-${shown[current].id}`}
-        aria-label="Search a command, a task or a category"
-        placeholder="Search a command, a task or a category"
+        aria-label={placeholder}
+        placeholder={placeholder}
         autoFocus
         value={query}
         onChange={(e) => {

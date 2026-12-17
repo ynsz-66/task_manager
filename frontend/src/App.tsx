@@ -107,6 +107,7 @@ function App() {
             hideHeaderRef.current?.()
             selectTaskRef.current?.(id)
           }}
+          onFocus={changeFocus}
         />
       )}
 

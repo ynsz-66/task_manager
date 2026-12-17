@@ -79,7 +79,8 @@ export function Board({ board, onRequestDeleteCategory, onRequestClearDone, onRe
   const [addingIn, setAddingIn] = useState<string | null>(null)
   // Column or task whose name is being edited (double-click, or long press without moving on touch).
   const [renamingId, setRenamingId] = useState<string | null>(null)
-  const [paletteOpen, setPaletteOpen] = useState(false)
+  // Cmd+K: every command; Space Space: the categories only.
+  const [paletteMode, setPaletteMode] = useState<null | 'all' | 'categories'>(null)
   // Mouse: drag starts after 5 px, so clicks stay clicks.
   // Touch: long press, so scrolling isn't blocked.
   const sensors = useSensors(
@@ -203,7 +204,8 @@ export function Board({ board, onRequestDeleteCategory, onRequestClearDone, onRe
     const task = tasks.find((t) => t.id === selected?.task)
     if (command === 'help') return onRequestHelp()
     if (command === 'stats') return onRequestStats()
-    if (command === 'palette') return setPaletteOpen(true)
+    if (command === 'palette') return setPaletteMode('all')
+    if (command === 'categories') return setPaletteMode('categories')
     if (command === 'newCategory') return onRequestNewCategory()
     if (command === 'undo') return board.undoDelete()
     if (command === 'focus') return focused ? onFocus(null) : column && !column.isDone && onFocus(column.id)
@@ -301,6 +303,7 @@ export function Board({ board, onRequestDeleteCategory, onRequestClearDone, onRe
       { id: 'theme', label: 'Toggle the theme', run: onToggleTheme },
       { id: 'stats', label: 'Show/hide dashboard', keys: 's', run: onRequestStats },
       { id: 'help', label: 'Keyboard shortcuts', keys: '?', run: onRequestHelp },
+      { id: 'categories', label: 'Focus a category', keys: 'Space Space', run: () => setPaletteMode('categories') },
       ...(focused
         ? categories.map((c) => ({ id: `col-${c.id}`, label: 'Focus on category', detail: c.name, run: () => onFocus(c.id) }))
         : columns.map((c) => ({ id: `col-${c.id}`, label: 'Go to category', detail: c.name, run: () => selectColumn(c.id) }))),
@@ -510,7 +513,16 @@ export function Board({ board, onRequestDeleteCategory, onRequestClearDone, onRe
         ))}
       </main>
 
-      {paletteOpen && <CommandPalette items={paletteItems()} onClose={() => setPaletteOpen(false)} />}
+      {/* key: a fresh palette (query, open dialog) when one opens the other. */}
+      {paletteMode === 'all' && <CommandPalette key="all" items={paletteItems()} onClose={() => setPaletteMode(null)} />}
+      {paletteMode === 'categories' && (
+        <CommandPalette
+          key="categories"
+          items={categories.map((c) => ({ id: `col-${c.id}`, label: 'Focus on category', detail: c.name, run: () => onFocus(c.id) }))}
+          placeholder="Focus a category"
+          onClose={() => setPaletteMode(null)}
+        />
+      )}
 
       {/* Copy that follows the pointer, rendered outside the columns to sit above them. */}
       <DragOverlay className="drag-overlay" dropAnimation={dropAnimation}>
