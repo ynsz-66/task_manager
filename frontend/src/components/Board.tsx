@@ -25,6 +25,8 @@ import { useKeyboardNav, type Command } from '../hooks/useKeyboardNav'
 import { navColumns, outdentGap, shiftGap, siblingsOf, type PaletteItem, type Selection } from '../keyboardNav'
 import { AddTaskForm } from './AddTaskForm'
 import { Column } from './Column'
+import { Progress } from './Progress'
+import { progress } from '../planning'
 import { releaseVelocity, springKeyframes } from '../dragSpring'
 import { CommandPalette } from './CommandPalette'
 import { categoryColor } from '../categoryColor'
@@ -470,7 +472,7 @@ export function Board({ board, onRequestDeleteCategory, onRequestClearDone, onRe
                   {!column.isDone && (
                     <button
                       type="button"
-                      className="col-add"
+                      className="icon-button col-add"
                       onClick={() => setAddingIn(column.id)}
                       aria-label={`Add a task to ${column.name}`}
                     >
@@ -482,7 +484,7 @@ export function Board({ board, onRequestDeleteCategory, onRequestClearDone, onRe
                   {!column.isDone && !focused && (
                     <button
                       type="button"
-                      className="col-focus"
+                      className="icon-button col-focus"
                       onClick={() => onFocus(column.id)}
                       aria-label={`Focus on ${column.name}`}
                       title="Focus (f)"
@@ -495,7 +497,7 @@ export function Board({ board, onRequestDeleteCategory, onRequestClearDone, onRe
                   {!column.isDone && column.name !== DEFAULT_CATEGORY_NAME && (
                     <button
                       type="button"
-                      className="col-delete"
+                      className="icon-button col-delete"
                       onClick={() => onRequestDeleteCategory(column.id)}
                       aria-label={`Delete the ${column.name} category`}
                     >
@@ -503,7 +505,7 @@ export function Board({ board, onRequestDeleteCategory, onRequestClearDone, onRe
                     </button>
                   )}
                 </div>
-                {!column.isDone && <Progress tasks={tasks.filter((t) => t.category === column.id)} />}
+                {!column.isDone && <Progress {...progress(tasks, column.id)} />}
               </>
             }
           >
@@ -557,17 +559,5 @@ export function Board({ board, onRequestDeleteCategory, onRequestClearDone, onRe
         )}
       </DragOverlay>
     </DndContext>
-  )
-}
-
-/** Thin bar under a category's header: its done share, subtasks included. */
-function Progress({ tasks }: { tasks: Task[] }) {
-  if (tasks.length === 0) return null
-  const done = tasks.filter((t) => t.done).length
-  const label = `${done} of ${tasks.length} done`
-  return (
-    <div className="col-progress" role="img" aria-label={label} title={label}>
-      <div style={{ width: `${(done / tasks.length) * 100}%` }} />
-    </div>
   )
 }

@@ -66,10 +66,10 @@ describe('Sidebar', () => {
     expect(rag.className).toContain('current')
     expect(rag.querySelector('.side-count')?.textContent).toBe('2')
     expect(rag.querySelector('.side-late')).not.toBeNull()
-    expect(within(rag).getByRole('button', { name: /^RAG/ }).textContent).toContain('2 open, overdue, 1 of 3 done, current project')
+    within(rag).getByRole('button', { name: 'RAG, 2 open, overdue, current project, 1 of 3 done' })
     expect(rows()[0].querySelector('.side-late')).toBeNull()
     // No task: no progress bar.
-    expect(rows()[2].querySelector('.side-progress')).toBeNull()
+    expect(rows()[2].querySelector('.progress')).toBeNull()
   })
 
   it('counts what is due today on the Today button, red when something is overdue', () => {

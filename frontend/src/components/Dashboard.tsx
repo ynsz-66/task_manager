@@ -172,7 +172,7 @@ function Planning({ tasks, categories, onFocus, currentId }: { tasks: Task[]; ca
               const left = scale(dayOffset(r.start, now))
               return (
                 <div key={r.category.id} className="plan-row">
-                  <button type="button" className={r.category.id === currentId ? 'plan-name current' : 'plan-name'} onClick={() => onFocus(r.category.id)}>
+                  <button type="button" className={r.category.id === currentId ? 'row-button plan-name current' : 'row-button plan-name'} onClick={() => onFocus(r.category.id)}>
                     <span className="cat-dot" style={{ background: categoryColor(r.category) }} aria-hidden="true" />
                     <span>{r.category.name}</span>
                   </button>
@@ -292,7 +292,7 @@ export function Dashboard({ tasks, categories, onSelectTask, onFocus, currentId 
                       const category = categories.find((c) => c.id === t.category)
                       return (
                         <li key={t.id}>
-                          <button type="button" className="dash-row" onClick={() => onSelectTask(t.id)}>
+                          <button type="button" className="row-button dash-row" onClick={() => onSelectTask(t.id)}>
                             {category && <span className="cat-dot" style={{ background: categoryColor(category) }} aria-hidden="true" />}
                             <span className="title">{t.title}</span>
                             {category && <span className="cat">{category.name}</span>}

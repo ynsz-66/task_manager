@@ -72,7 +72,7 @@ export function saveSidebar(shown: boolean) {
   }
 }
 
-const PINNED_KEY = 'current'
+const PINNED_KEY = 'currentProject'
 
 /** Category pinned as the current project, or null to derive it. */
 export function loadPinned(): string | null {

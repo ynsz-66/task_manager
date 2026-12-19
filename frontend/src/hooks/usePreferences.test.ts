@@ -64,6 +64,6 @@ describe('usePreferences', () => {
     act(() => result.current.setPinned('rag'))
     expect(renderHook(() => usePreferences()).result.current.pinnedId).toBe('rag')
     act(() => result.current.setPinned(null))
-    expect(localStorage.getItem('current')).toBeNull()
+    expect(localStorage.getItem('currentProject')).toBeNull()
   })
 })

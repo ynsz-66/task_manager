@@ -1,9 +1,12 @@
-import { useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
+// First: the base styles, so the components' own CSS files (e.g. Sidebar.css) come after and win at equal specificity.
+import './App.css'
 import type { Category } from './types'
 import { DEFAULT_CATEGORY_NAME } from './constants'
 import { clearedCategoryIds, clearedDoneIds, useBoard } from './hooks/useBoard'
 import { useHideOnScroll } from './hooks/useHideOnScroll'
+import { useMediaQuery } from './hooks/useMediaQuery'
 import { usePreferences } from './hooks/usePreferences'
 import { AddForms } from './components/AddForms'
 import { Board } from './components/Board'
@@ -15,7 +18,9 @@ import { Sidebar, SidebarIcon, ThemeToggle } from './components/Sidebar'
 import { currentProject, planRows } from './planning'
 import { UndoToast } from './components/UndoToast'
 import { logout } from './auth/session'
-import './App.css'
+
+/** Room for the sidebar beside the board (App.css switches to one column below 40rem). */
+const WIDE = '(min-width: 40.0625rem)'
 
 function App() {
   const { theme, toggleTheme, showDashboard, toggleDashboard, focusId, setFocus, showSidebar, toggleSidebar, pinnedId, setPinned } = usePreferences()
@@ -27,20 +32,20 @@ function App() {
   const [showHelp, setShowHelp] = useState(false)
   const headerRef = useRef<HTMLElement>(null)
   const categoryInputRef = useRef<HTMLInputElement>(null)
-  const sideInputRef = useRef<HTMLInputElement>(null)
   const selectTaskRef = useRef<((id: string) => void) | null>(null)
   const hideHeaderRef = useRef<(() => void) | null>(null)
   const headerHidden = useHideOnScroll(headerRef, hideHeaderRef)
+  const wide = useMediaQuery(WIDE)
   // Focus mode is about the one project: no sidebar, no dashboard, whatever the preferences say (they are kept).
   const inFocus = focusId != null && categories.some((c) => c.id === focusId)
-  const sidebarShown = showSidebar && !inFocus
-  const currentId = currentProject(planRows(tasks, categories).rows, categories, pinnedId)
+  // The sidebar needs a wide screen; otherwise the header holds the same controls.
+  const sidebarShown = showSidebar && !inFocus && wide
+  const currentId = useMemo(() => currentProject(planRows(tasks, categories).rows, categories, pinnedId), [tasks, categories, pinnedId])
 
-  // `c`: the visible field (the sidebar's on a wide screen, the header's otherwise); the header reveals itself while it has the focus.
-  function focusNewCategory() {
-    const visible = [sideInputRef.current, categoryInputRef.current].find((el) => el && el.offsetParent !== null)
-    ;(visible ?? categoryInputRef.current)?.focus()
-  }
+  // A pinned category that was deleted: forget the pin (once the categories are loaded).
+  useEffect(() => {
+    if (pinnedId && categories.length > 0 && !categories.some((c) => c.id === pinnedId)) setPinned(null)
+  }, [pinnedId, categories, setPinned])
 
   // Layout changes morph: the browser animates each column from its old box to its new one, the sidebar slides
   // in and out on its left edge (App.css ::view-transition). Without the API the change is immediate.
@@ -58,7 +63,10 @@ function App() {
     morph(() => setFocus(id))?.finished.finally(() => delete root.dataset.slide)
   }
 
-  const toggleSidebarMorph = () => morph(toggleSidebar)
+  // Only where the sidebar can show: in focus mode or on a narrow screen it would flip a preference with nothing visible.
+  function toggleSidebarMorph() {
+    if (wide && !inFocus) morph(toggleSidebar)
+  }
 
   // Confirm only if the category has tasks (they will be moved to Other).
   function requestDeleteCategory(id: string) {
@@ -86,7 +94,7 @@ function App() {
             pinnedId={pinnedId}
             onPin={setPinned}
             onAddCategory={board.addCategory}
-            inputRef={sideInputRef}
+            inputRef={categoryInputRef}
             theme={theme}
             onToggleTheme={toggleTheme}
             onRequestHelp={() => setShowHelp(true)}
@@ -94,42 +102,36 @@ function App() {
           />
         )}
         <div className="main">
-          {/* One translucent bar on top of the board: hides while scrolling down, comes back on scroll up.
-              With the sidebar on a wide screen it is not shown (App.css): the sidebar holds the same controls. */}
-          <header ref={headerRef} className={headerHidden ? 'top hidden' : 'top'}>
-            <div className="top-row">
-              <div className="top-title">
-                {!inFocus && (
-                  <button
-                    type="button"
-                    className="ghost icon sidebar-toggle"
-                    onClick={toggleSidebarMorph}
-                    aria-pressed={showSidebar}
-                    aria-label="Show the sidebar"
-                    title="Show the sidebar ( [ )"
-                  >
-                    <SidebarIcon />
+          {/* Without the sidebar, one translucent bar on top of the board: hides while scrolling down, comes back on scroll up. */}
+          {!sidebarShown && (
+            <header ref={headerRef} className={headerHidden ? 'top hidden' : 'top'}>
+              <div className="top-row">
+                <div className="top-title">
+                  {wide && !inFocus && (
+                    <button type="button" className="icon-button" onClick={toggleSidebarMorph} aria-label="Show the sidebar" title="Show the sidebar ( [ )">
+                      <SidebarIcon />
+                    </button>
+                  )}
+                  <h1>Tasks</h1>
+                </div>
+                <div className="prefs">
+                  {!inFocus && (
+                    <button type="button" className="ghost" onClick={toggleDashboard} aria-pressed={showDashboard}>
+                      Dashboard
+                    </button>
+                  )}
+                  <button type="button" className="ghost" onClick={() => setShowHelp(true)} aria-label="Keyboard shortcuts">
+                    ?
                   </button>
-                )}
-                <h1>Tasks</h1>
-              </div>
-              <div className="prefs">
-                {!inFocus && (
-                  <button type="button" className="ghost" onClick={toggleDashboard} aria-pressed={showDashboard}>
-                    Dashboard
+                  <ThemeToggle theme={theme} onToggle={toggleTheme} />
+                  <button type="button" className="ghost" onClick={logout}>
+                    Log out
                   </button>
-                )}
-                <button type="button" className="ghost" onClick={() => setShowHelp(true)} aria-label="Keyboard shortcuts">
-                  ?
-                </button>
-                <ThemeToggle theme={theme} onToggle={toggleTheme} />
-                <button type="button" className="ghost" onClick={logout}>
-                  Log out
-                </button>
+                </div>
               </div>
-            </div>
-            <AddForms onAddCategory={board.addCategory} inputRef={categoryInputRef} />
-          </header>
+              <AddForms onAddCategory={board.addCategory} inputRef={categoryInputRef} />
+            </header>
+          )}
 
           {showDashboard && !inFocus && (
             <Dashboard
@@ -153,7 +155,8 @@ function App() {
             onRequestHelp={() => setShowHelp(true)}
             onRequestStats={toggleDashboard}
             onRequestSidebar={toggleSidebarMorph}
-            onRequestNewCategory={focusNewCategory}
+            // The field is in the sidebar or in the header (which reveals itself while its field has the focus).
+            onRequestNewCategory={() => categoryInputRef.current?.focus()}
             onToggleTheme={toggleTheme}
             focusId={focusId}
             onFocus={changeFocus}

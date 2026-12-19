@@ -17,7 +17,8 @@ vi.mock('./hooks/useBoard', async (importActual) => ({
 vi.mock('./services/taskStorage', () => ({ taskStorage: { getStats: () => new Promise(() => {}) } }))
 
 beforeAll(() => {
-  window.matchMedia ??= ((query: string) => ({ matches: false, media: query, addEventListener() {}, removeEventListener() {} })) as never
+  // A wide screen: the sidebar's room (min-width query); no reduced motion.
+  window.matchMedia = ((query: string) => ({ matches: query.includes('min-width'), media: query, addEventListener() {}, removeEventListener() {} })) as never
 })
 beforeEach(() => localStorage.clear())
 afterEach(cleanup)
@@ -25,17 +26,17 @@ afterEach(cleanup)
 describe('App', () => {
   it('shows the sidebar and the dashboard, toggles the sidebar with [', () => {
     render(<App />)
-    expect(screen.getByRole('navigation', { name: 'Projects' })).toBeTruthy()
+    expect(screen.getByRole('navigation', { name: 'Sidebar' })).toBeTruthy()
     expect(screen.getByRole('region', { name: 'Dashboard' })).toBeTruthy()
     fireEvent.keyDown(document.body, { key: '[' })
-    expect(screen.queryByRole('navigation', { name: 'Projects' })).toBeNull()
+    expect(screen.queryByRole('navigation', { name: 'Sidebar' })).toBeNull()
     expect(localStorage.getItem('sidebar')).toBe('hidden')
   })
 
   it('hides the sidebar and the dashboard in focus mode, without changing the preferences', () => {
     localStorage.setItem('focus', 'rag')
     render(<App />)
-    expect(screen.queryByRole('navigation', { name: 'Projects' })).toBeNull()
+    expect(screen.queryByRole('navigation', { name: 'Sidebar' })).toBeNull()
     expect(screen.queryByRole('region', { name: 'Dashboard' })).toBeNull()
     expect(localStorage.getItem('sidebar')).toBeNull()
     expect(localStorage.getItem('dashboard')).toBeNull()
@@ -44,6 +45,6 @@ describe('App', () => {
   it('ignores a focus on a deleted category', () => {
     localStorage.setItem('focus', 'gone')
     render(<App />)
-    expect(screen.getByRole('navigation', { name: 'Projects' })).toBeTruthy()
+    expect(screen.getByRole('navigation', { name: 'Sidebar' })).toBeTruthy()
   })
 })

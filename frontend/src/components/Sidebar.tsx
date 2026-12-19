@@ -6,6 +6,8 @@ import { dueStatus } from '../dueDate'
 import { isJob, progress, todayTasks } from '../planning'
 import { logout } from '../auth/session'
 import { AddForms } from './AddForms'
+import { Progress } from './Progress'
+import './Sidebar.css'
 
 /** Sun in dark mode, moon in light mode: the icon shows the mode a click leads to. */
 export function ThemeToggle({ theme, onToggle }: { theme: Theme; onToggle: () => void }) {
@@ -77,16 +79,16 @@ export function Sidebar(props: SidebarProps) {
   const ordered = [...categories.filter(isJob), ...categories.filter((c) => !isJob(c))]
 
   return (
-    <nav className="sidebar" aria-label="Projects">
+    <nav className="sidebar" aria-label="Sidebar">
       {/* The toggle sits where the header's one does, so it doesn't move when the sidebar opens or closes. */}
       <div className="side-head">
-        <button type="button" className="ghost icon" onClick={props.onHide} aria-label="Hide the sidebar" title="Hide the sidebar ( [ )">
+        <button type="button" className="icon-button" onClick={props.onHide} aria-label="Hide the sidebar" title="Hide the sidebar ( [ )">
           <SidebarIcon />
         </button>
         <h1>Tasks</h1>
       </div>
 
-      <button type="button" className="side-today" onClick={props.onToggleDashboard} aria-pressed={props.showDashboard}>
+      <button type="button" className="row-button side-today" onClick={props.onToggleDashboard} aria-pressed={props.showDashboard}>
         <span>Today</span>
         {due.length > 0 && (
           <span className={overdue.length > 0 ? 'side-badge overdue' : 'side-badge'}>
@@ -106,7 +108,7 @@ export function Sidebar(props: SidebarProps) {
           const pinned = c.id === pinnedId
           return (
             <li key={c.id} className={current ? 'side-project current' : 'side-project'}>
-              <button type="button" className="side-row" onClick={() => props.onFocus(c.id)} title={total ? `${done}/${total} done on the board` : undefined}>
+              <button type="button" className="row-button side-row" onClick={() => props.onFocus(c.id)}>
                 <span className="cat-dot" style={{ background: categoryColor(c) }} aria-hidden="true" />
                 <span className="name">{c.name}</span>
                 {late && (
@@ -117,18 +119,13 @@ export function Sidebar(props: SidebarProps) {
                 <span className="side-count" aria-hidden="true">
                   {open.length || ''}
                 </span>
-                {total > 0 && (
-                  <span className="side-progress" aria-hidden="true">
-                    <span style={{ transform: `scaleX(${done / total})` }} />
-                  </span>
-                )}
-                <span className="sr-only">
-                  {[`${open.length} open`, late && 'overdue', total > 0 && `${done} of ${total} done`, current && 'current project'].filter(Boolean).join(', ')}
-                </span>
+                {/* Separators: the accessible name joins inline spans without spaces ("RAG, 2 open, …, 1 of 3 done"). */}
+                <span className="sr-only">{`, ${[`${open.length} open`, late && 'overdue', current && 'current project'].filter(Boolean).join(', ')},`}</span>{' '}
+                <Progress done={done} total={total} />
               </button>
               <button
                 type="button"
-                className="side-pin"
+                className="icon-button side-pin"
                 aria-pressed={pinned}
                 aria-label={`Pin ${c.name} as the current project`}
                 title={pinned ? 'Unpin' : 'Pin as the current project'}

@@ -65,7 +65,7 @@ h1 {
   animation: rise 0.3s 0.04s var(--spring) both;
 }
 
-/* ---------- Shell: sidebar | main, full width ---------- */
+/* ---------- Shell: sidebar | main, full width (sidebar styles: components/Sidebar.css) ---------- */
 
 .shell {
   /* Small fluid margin: the page uses the whole width. */
@@ -77,299 +77,13 @@ h1 {
   grid-template-columns: 15rem minmax(0, 1fr);
 }
 
+/* No header above the content when the sidebar holds its controls. */
+.shell[data-sidebar] .main {
+  padding-top: 1rem;
+}
+
 .main {
   min-width: 0;
-}
-
-.sidebar {
-  position: sticky;
-  top: 0;
-  height: 100dvh;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 0.125rem;
-  /* Top and left match the header's row: its toggle and the sidebar's share one spot. */
-  padding: 1.5rem 0.75rem 1rem;
-  /* Structural region: a tint heavier than the page (darker in light, lighter in dark), the cards stay the lightest. */
-  background: color-mix(in srgb, var(--fill) 50%, transparent);
-  border-right: 1px solid var(--line);
-  scrollbar-width: none;
-  transition: var(--theme-t);
-  view-transition-name: sidebar;
-}
-
-/* No scrollbar: when the list runs past the bottom, the edge fades (scroll-driven, where supported). */
-@property --side-fade {
-  syntax: '<length>';
-  inherits: false;
-  initial-value: 0px;
-}
-
-@supports (animation-timeline: scroll()) {
-  .sidebar {
-    mask-image: linear-gradient(to bottom, #000 calc(100% - var(--side-fade)), transparent);
-    animation: side-fade linear both;
-    animation-timeline: scroll(self);
-  }
-}
-
-@keyframes side-fade {
-  from,
-  95% {
-    --side-fade: 2.5rem;
-  }
-  to {
-    --side-fade: 0px;
-  }
-}
-
-/* Same height as the header's row (h1 at clamp(2rem, 4vw, 2.5rem), leading 1.1). */
-.side-head {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  min-height: calc(clamp(2rem, 4vw, 2.5rem) * 1.1);
-  margin-bottom: 0.75rem;
-  padding-left: calc(var(--gutter) - 0.75rem);
-}
-
-/* Sidebar in and out: slides on its left edge, the way it goes away (only fades under reduced motion). */
-::view-transition-new(sidebar):only-child {
-  animation: 0.3s var(--spring) both side-in;
-}
-
-::view-transition-old(sidebar):only-child {
-  animation: 0.3s var(--spring) both side-out;
-}
-
-@keyframes side-in {
-  from {
-    opacity: 0;
-    transform: translateX(calc(-100% * var(--motion)));
-  }
-}
-
-@keyframes side-out {
-  to {
-    opacity: 0;
-    transform: translateX(calc(-100% * var(--motion)));
-  }
-}
-
-.sidebar h1 {
-  font-size: 1.75rem;
-}
-
-button.ghost.icon {
-  display: inline-grid;
-  place-items: center;
-  padding: 0.375rem;
-  color: var(--muted);
-}
-
-button.ghost.icon:hover {
-  color: var(--text);
-}
-
-.side-today,
-.side-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0 0.5rem;
-  width: 100%;
-  padding: 0.4375rem 0.625rem;
-  border-radius: 0.5rem;
-  color: var(--text);
-  background: none;
-  font: 500 0.9375rem/1.3 var(--sans);
-  text-align: left;
-}
-
-.side-today:hover,
-.side-row:hover,
-.side-today[aria-pressed='true'] {
-  background: var(--fill);
-  filter: none;
-}
-
-/* A list row highlights when pressed, as in a source list; it doesn't shrink like a button. */
-.side-today:active,
-.side-row:active {
-  transform: none;
-  background: var(--fill);
-}
-
-.side-badge {
-  margin-left: auto;
-  min-width: 1.375rem;
-  padding: 0.0625rem 0.4375rem;
-  border-radius: 999px;
-  background: var(--fill);
-  font: 600 0.75rem/1.3 var(--sans);
-  font-variant-numeric: tabular-nums;
-  text-align: center;
-}
-
-.side-badge.overdue {
-  color: #fff;
-  background: var(--danger);
-}
-
-.side-title {
-  margin: 1.25rem 0.625rem 0.375rem;
-  font: 600 0.75rem var(--sans);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-
-.side-projects {
-  display: grid;
-  gap: 0.125rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.side-project {
-  position: relative;
-}
-
-/* Room on the right for the pin. */
-.side-row {
-  padding-right: 2rem;
-}
-
-.side-row .name {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.side-count {
-  color: var(--muted);
-  font-size: 0.8125rem;
-  font-variant-numeric: tabular-nums;
-}
-
-.side-late {
-  color: var(--danger);
-  font-weight: 700;
-}
-
-/* Progress under the name: done / all tasks of the category. */
-.side-progress {
-  flex-basis: 100%;
-  height: 3px;
-  margin: 0.375rem 0 0.125rem 1rem;
-  border-radius: 999px;
-  background: var(--fill);
-  overflow: hidden;
-}
-
-.side-progress span {
-  display: block;
-  height: 100%;
-  background: var(--accent);
-  /* Scaled, not resized: the change stays on the compositor. */
-  transform-origin: left;
-  transition: transform var(--spring-t) var(--spring);
-}
-
-/* Current project: accent edge and a heavier name. */
-.side-project.current .side-row {
-  box-shadow: inset 2px 0 0 var(--accent);
-}
-
-.side-project.current .name {
-  font-weight: 650;
-}
-
-.side-pin {
-  position: absolute;
-  top: 0.3125rem;
-  right: 0.25rem;
-  display: grid;
-  place-items: center;
-  padding: 0.3125rem;
-  border-radius: 0.375rem;
-  color: var(--muted);
-  background: none;
-  opacity: 0;
-  transition: opacity 0.15s;
-}
-
-/* Shown on hover / keyboard focus; always when pinned (accent) or for the derived current project. */
-.side-project:hover .side-pin,
-.side-pin:focus-visible,
-.side-project.current .side-pin {
-  opacity: 1;
-}
-
-.side-pin[aria-pressed='true'] {
-  color: var(--accent);
-  opacity: 1;
-}
-
-.side-pin:hover {
-  background: var(--fill);
-  filter: none;
-}
-
-.sidebar .add_form {
-  padding: 0.75rem 0 0;
-}
-
-.side-foot {
-  display: flex;
-  align-items: center;
-  gap: 0.25rem;
-  margin-top: auto;
-  padding-top: 0.75rem;
-}
-
-/* Touch (iPad wide enough for the sidebar): no hover to reveal the pin, and 44 pt targets. */
-@media (pointer: coarse) {
-  .side-pin {
-    opacity: 1;
-  }
-
-  .side-today,
-  .side-row {
-    min-height: 2.75rem;
-  }
-
-  .side-pin::before {
-    content: '';
-    position: absolute;
-    inset: -0.625rem;
-  }
-}
-
-/* With the sidebar on a wide screen the header is redundant (same controls); below 40rem the sidebar gives way to it. */
-@media (min-width: 40.0625rem) {
-  .shell[data-sidebar] .top {
-    display: none;
-  }
-
-  .shell[data-sidebar] .main {
-    padding-top: 1rem;
-  }
-}
-
-@media (max-width: 40rem) {
-  .shell[data-sidebar] {
-    display: block;
-  }
-
-  .sidebar,
-  .sidebar-toggle {
-    display: none;
-  }
 }
 
 /* ---------- Inputs and buttons ---------- */
@@ -456,6 +170,64 @@ button.ghost:hover {
 
 button.ghost[aria-pressed='true'] {
   background: var(--fill);
+}
+
+/* A list row that is a button (agenda, planning, sidebar): fills on hover and while pressed, and doesn't shrink
+   like a button, as in a source list. Each list sets its own padding, height and font. */
+.row-button {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  border-radius: 0.5rem;
+  color: inherit;
+  background: none;
+  font: inherit;
+  text-align: left;
+  transition: background-color 0.15s;
+}
+
+.row-button:hover,
+.row-button:active {
+  background: var(--fill);
+  filter: none;
+  transform: none;
+}
+
+/* Icon-only button (column header, sidebar): muted glyph in a circle, filled on hover; 44 pt on touch (below). */
+.icon-button {
+  display: inline-grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+  color: var(--muted);
+  background: transparent;
+  border-radius: 50%;
+}
+
+.icon-button:hover {
+  background: var(--fill);
+  filter: none;
+}
+
+/* Done share of a category (Progress.tsx): column header, sidebar row. Scaled, not resized: stays on the compositor. */
+.progress {
+  display: block;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--fill);
+  overflow: hidden;
+}
+
+.progress > span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transform-origin: left;
+  transition: transform var(--spring-t) var(--spring);
 }
 
 /* Filled field with the button inside; the focus ring belongs to the whole control. */
@@ -682,29 +454,9 @@ html[data-slide='prev'] {
   animation: bump var(--spring-t) var(--spring);
 }
 
-/* Small icon buttons of the header share one look: muted glyph, filled circle on hover. */
-.col-add,
-.col-focus,
-.col-delete {
-  display: inline-grid;
-  place-items: center;
-  width: 1.75rem;
-  height: 1.75rem;
-  padding: 0;
-  color: var(--muted);
-  background: transparent;
-  border-radius: 50%;
-}
-
+/* The header's icon buttons (.icon-button): add is the one tinted action. */
 .col-add {
   color: var(--accent);
-}
-
-.col-add:hover,
-.col-focus:hover,
-.col-delete:hover {
-  background: var(--fill);
-  filter: none;
 }
 
 /* Delete cross: shown on column hover or keyboard focus, takes no room otherwise (always shown on touch). */
@@ -784,9 +536,6 @@ html[data-slide='prev'] {
   /* The draggable header and task set user-select: none, which blocks typing on iOS Safari. */
   user-select: text;
   -webkit-user-select: text;
-}
-
-.col-rename input {
   flex: 1;
   font: 600 1.0625rem/1.3 var(--display);
   letter-spacing: -0.022em;
@@ -1009,11 +758,11 @@ html[data-slide='prev'] {
 
 /* Touch: 44 pt hit areas (Apple HIG) around the small controls, with the same look and layout. */
 @media (pointer: coarse) {
-  :is(.col-add, .col-focus, .col-delete, .actions button, .check) {
+  :is(.icon-button, .actions button, .check) {
     position: relative;
   }
 
-  :is(.col-add, .col-focus, .col-delete)::before {
+  .icon-button::before {
     content: '';
     position: absolute;
     inset: -0.5rem;
@@ -1816,24 +1565,10 @@ button.danger {
 
 /* One row per due task: opens it on the board. */
 .dash-row {
-  display: flex;
-  align-items: center;
   gap: 0.625rem;
-  width: 100%;
   min-height: 2.75rem;
   padding: 0 0.5rem;
-  border: 0;
   border-radius: 0.625rem;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  transition: background-color 0.15s;
-}
-
-.dash-row:hover {
-  background: var(--fill);
 }
 
 .dash-row .title {
@@ -1930,29 +1665,15 @@ button.danger {
 }
 
 .plan-name {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  min-width: 0;
   min-height: 2rem;
   padding: 0 0.5rem;
-  border: 0;
-  border-radius: 0.5rem;
-  background: none;
-  color: inherit;
   font: 500 0.875rem var(--sans);
-  text-align: left;
-  cursor: pointer;
 }
 
 .plan-name span:last-child {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-.plan-name:hover {
-  background: var(--fill);
 }
 
 .plan-track {
@@ -2059,23 +1780,12 @@ button.danger {
   vertical-align: 0.1em;
 }
 
-/* Done share of a category, along the bottom edge of its header (out of the flow: the header row keeps its height). */
-.col-progress {
+/* Done share along the bottom edge of the header (out of the flow: the header row keeps its height). */
+.col-head .progress {
   position: absolute;
   left: 0;
   right: 0;
   bottom: 0;
-  height: 3px;
-  border-radius: 2px;
-  background: var(--fill);
-  overflow: hidden;
-}
-
-.col-progress div {
-  height: 100%;
-  border-radius: inherit;
-  background: var(--accent);
-  transition: width var(--spring-t) var(--spring);
 }
 
 @media (max-width: 40rem) {
