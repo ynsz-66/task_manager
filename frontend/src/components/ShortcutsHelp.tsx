@@ -22,6 +22,7 @@ const SHORTCUTS: [keys: string[], action: string][] = [
   [['Space Space'], 'Focus a category'],
   [['c'], 'New category'],
   [['s'], 'Show/hide dashboard'],
+  [['['], 'Show/hide sidebar'],
   [['⌘K'], 'Command palette (Ctrl+K)'],
   [['Esc'], 'Clear the selection, then leave focus'],
 ]

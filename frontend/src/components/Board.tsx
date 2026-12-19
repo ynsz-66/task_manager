@@ -63,6 +63,8 @@ interface BoardProps {
   onRequestClearCategory: (id: string) => void
   onRequestHelp: () => void
   onRequestStats: () => void
+  /** `[`: show / hide the sidebar. */
+  onRequestSidebar?: () => void
   onRequestNewCategory: () => void
   onToggleTheme: () => void
   /** Category shown alone (focus mode), or null for the whole board. */
@@ -72,7 +74,7 @@ interface BoardProps {
   selectRef?: RefObject<((id: string) => void) | null>
 }
 
-export function Board({ board, onRequestDeleteCategory, onRequestClearDone, onRequestClearCategory, onRequestHelp, onRequestStats, onRequestNewCategory, onToggleTheme, focusId = null, onFocus = () => {}, selectRef }: BoardProps) {
+export function Board({ board, onRequestDeleteCategory, onRequestClearDone, onRequestClearCategory, onRequestHelp, onRequestStats, onRequestSidebar = () => {}, onRequestNewCategory, onToggleTheme, focusId = null, onFocus = () => {}, selectRef }: BoardProps) {
   const { tasks, categories, freshId, editingId, leavingIds } = board
   const [draggedId, setDraggedId] = useState<string | null>(null)
   // Column or task whose add-task field is open (ids are unique across both).
@@ -204,6 +206,7 @@ export function Board({ board, onRequestDeleteCategory, onRequestClearDone, onRe
     const task = tasks.find((t) => t.id === selected?.task)
     if (command === 'help') return onRequestHelp()
     if (command === 'stats') return onRequestStats()
+    if (command === 'sidebar') return onRequestSidebar()
     if (command === 'palette') return setPaletteMode('all')
     if (command === 'categories') return setPaletteMode('categories')
     if (command === 'newCategory') return onRequestNewCategory()
@@ -302,6 +305,7 @@ export function Board({ board, onRequestDeleteCategory, onRequestClearDone, onRe
       { id: 'new-category', label: 'New category', keys: 'c', run: onRequestNewCategory },
       { id: 'theme', label: 'Toggle the theme', run: onToggleTheme },
       { id: 'stats', label: 'Show/hide dashboard', keys: 's', run: onRequestStats },
+      { id: 'sidebar', label: 'Show/hide sidebar', keys: '[', run: onRequestSidebar },
       { id: 'help', label: 'Keyboard shortcuts', keys: '?', run: onRequestHelp },
       { id: 'categories', label: 'Focus a category', keys: 'Space Space', run: () => setPaletteMode('categories') },
       ...(focused
@@ -358,6 +362,13 @@ export function Board({ board, onRequestDeleteCategory, onRequestClearDone, onRe
   // One pill slides under the picked tab (a transition, so a second pick redirects it mid-way).
   // Measured on every render: names and counts change the tabs' widths. Placed without motion the first time, then animated (data-placed, set a frame later).
   const tabsRef = useRef<HTMLDivElement>(null)
+  const boardRef = useRef<HTMLElement>(null)
+  const loaded = categories.length > 0
+  // Done renders before the categories load; Chrome keeps a scroll-snapped box on its snapped column, so the board would open scrolled to the end.
+  useLayoutEffect(() => {
+    if (loaded && boardRef.current) boardRef.current.scrollLeft = 0
+  }, [loaded])
+
   useLayoutEffect(() => {
     const list = tabsRef.current
     const tab = list?.querySelector<HTMLElement>('button[aria-pressed="true"]')
@@ -399,7 +410,7 @@ export function Board({ board, onRequestDeleteCategory, onRequestClearDone, onRe
           </button>
         </nav>
       )}
-      <main className={['board', draggedCategory && 'moving-col', focused && 'focused'].filter(Boolean).join(' ')}>
+      <main ref={boardRef} className={['board', draggedCategory && 'moving-col', focused && 'focused'].filter(Boolean).join(' ')}>
         {columns.map((column, index) => (
           <Column
             key={column.id}

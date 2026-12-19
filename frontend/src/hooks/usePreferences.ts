@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react'
-import { loadDashboard, loadFocus, loadTheme, saveDashboard, saveFocus, saveTheme, type Theme } from '../services/localStorage'
+import { loadDashboard, loadFocus, loadPinned, loadSidebar, loadTheme, saveDashboard, saveFocus, savePinned, saveSidebar, saveTheme, type Theme } from '../services/localStorage'
 
 export function usePreferences() {
   const [theme, setTheme] = useState<Theme>(loadTheme)
   const [showDashboard, setShowDashboard] = useState(loadDashboard)
   const [focusId, setFocusId] = useState(loadFocus)
+  const [showSidebar, setShowSidebar] = useState(loadSidebar)
+  const [pinnedId, setPinnedId] = useState(loadPinned)
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme
@@ -27,5 +29,16 @@ export function usePreferences() {
     setFocusId(id)
   }
 
-  return { theme, toggleTheme, showDashboard, toggleDashboard, focusId, setFocus }
+  function toggleSidebar() {
+    saveSidebar(!showSidebar)
+    setShowSidebar(!showSidebar)
+  }
+
+  /** Pins a category as the current project, or null to let it be derived. */
+  function setPinned(id: string | null) {
+    savePinned(id)
+    setPinnedId(id)
+  }
+
+  return { theme, toggleTheme, showDashboard, toggleDashboard, focusId, setFocus, showSidebar, toggleSidebar, pinnedId, setPinned }
 }

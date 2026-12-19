@@ -52,3 +52,42 @@ export function saveFocus(id: string | null) {
     // Storage unavailable: the choice stays valid for the session.
   }
 }
+
+const SIDEBAR_KEY = 'sidebar'
+
+/** Sidebar visibility; shown unless the user hid it. */
+export function loadSidebar(): boolean {
+  try {
+    return localStorage.getItem(SIDEBAR_KEY) !== 'hidden'
+  } catch {
+    return true
+  }
+}
+
+export function saveSidebar(shown: boolean) {
+  try {
+    localStorage.setItem(SIDEBAR_KEY, shown ? 'shown' : 'hidden')
+  } catch {
+    // Storage unavailable: the choice stays valid for the session.
+  }
+}
+
+const PINNED_KEY = 'current'
+
+/** Category pinned as the current project, or null to derive it. */
+export function loadPinned(): string | null {
+  try {
+    return localStorage.getItem(PINNED_KEY)
+  } catch {
+    return null
+  }
+}
+
+export function savePinned(id: string | null) {
+  try {
+    if (id) localStorage.setItem(PINNED_KEY, id)
+    else localStorage.removeItem(PINNED_KEY)
+  } catch {
+    // Storage unavailable: the choice stays valid for the session.
+  }
+}

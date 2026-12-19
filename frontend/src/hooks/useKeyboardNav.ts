@@ -20,6 +20,7 @@ export type Command =
   | 'outdent'
   | 'help'
   | 'stats'
+  | 'sidebar'
   | 'newCategory'
   | 'palette'
   | 'focus'
@@ -50,6 +51,7 @@ const COMMANDS: Record<string, Command> = {
   '<': 'outdent',
   '?': 'help',
   s: 'stats',
+  '[': 'sidebar',
   c: 'newCategory',
   f: 'focus',
 }

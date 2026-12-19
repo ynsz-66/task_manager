@@ -49,4 +49,21 @@ describe('usePreferences', () => {
     act(() => result.current.setFocus(null))
     expect(localStorage.getItem('focus')).toBeNull()
   })
+
+  it('shows the sidebar by default, hides it and remembers it', () => {
+    const { result } = renderHook(() => usePreferences())
+    expect(result.current.showSidebar).toBe(true)
+    act(() => result.current.toggleSidebar())
+    expect(result.current.showSidebar).toBe(false)
+    expect(renderHook(() => usePreferences()).result.current.showSidebar).toBe(false)
+  })
+
+  it('pins the current project, persists it, and unpins it', () => {
+    const { result } = renderHook(() => usePreferences())
+    expect(result.current.pinnedId).toBeNull()
+    act(() => result.current.setPinned('rag'))
+    expect(renderHook(() => usePreferences()).result.current.pinnedId).toBe('rag')
+    act(() => result.current.setPinned(null))
+    expect(localStorage.getItem('current')).toBeNull()
+  })
 })

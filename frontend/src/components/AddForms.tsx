@@ -5,9 +5,10 @@ interface AddFormsProps {
   onAddCategory: (name: string) => Promise<boolean>
   /** Lets the `c` key focus the field. */
   inputRef?: RefObject<HTMLInputElement | null>
+  placeholder?: string
 }
 
-export function AddForms({ onAddCategory, inputRef }: AddFormsProps) {
+export function AddForms({ onAddCategory, inputRef, placeholder = 'New category (max 20 characters)' }: AddFormsProps) {
   const [categoryTitle, setCategoryTitle] = useState('')
 
   async function handleAddCategory(e: FormEvent) {
@@ -24,7 +25,7 @@ export function AddForms({ onAddCategory, inputRef }: AddFormsProps) {
           // Escape gives the keys back to the board.
           onKeyDown={(e) => e.key === 'Escape' && e.currentTarget.blur()}
           onChange={(e) => setCategoryTitle(e.target.value)}
-          placeholder="New category (max 20 characters)"
+          placeholder={placeholder}
           aria-label="New category"
           maxLength={CATEGORY_NAME_MAX}
         />

@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import type { Category, Stats, Task } from '../types'
 import { taskStorage } from '../services/taskStorage'
-import { dueStatus, fillDays, fillWeeks, localDay, startOfDay, weekSpan } from '../dueDate'
+import { fillDays, fillWeeks, startOfDay, weekSpan } from '../dueDate'
 import { categoryColor } from '../categoryColor'
 import { DueBadge } from './TaskItem'
-import { NEAR_DAYS, dayOffset, overlaps, planRows, planScale } from '../planning'
+import { NEAR_DAYS, dayOffset, overlaps, planRows, planScale, todayTasks, type DatedTask } from '../planning'
 
 const WEEKS = 12
 /** Heatmap length: 52 weeks + this one stay within the API's 366 days. */
@@ -142,7 +142,7 @@ const dayMonth = (date: Date) => date.toLocaleDateString('en-GB', { day: 'numeri
 const pct = (fraction: number) => `${(fraction * 100).toFixed(2)}%`
 
 /** Gantt-like strip: one bar per category from its first to its last open due date, days first then compressed. */
-function Planning({ tasks, categories, onFocus }: { tasks: Task[]; categories: Category[]; onFocus: (id: string) => void }) {
+function Planning({ tasks, categories, onFocus, currentId }: { tasks: Task[]; categories: Category[]; onFocus: (id: string) => void; currentId: string | null }) {
   const now = new Date()
   const { rows } = planRows(tasks, categories, now)
   const pairs = overlaps(rows)
@@ -172,7 +172,7 @@ function Planning({ tasks, categories, onFocus }: { tasks: Task[]; categories: C
               const left = scale(dayOffset(r.start, now))
               return (
                 <div key={r.category.id} className="plan-row">
-                  <button type="button" className="plan-name" onClick={() => onFocus(r.category.id)}>
+                  <button type="button" className={r.category.id === currentId ? 'plan-name current' : 'plan-name'} onClick={() => onFocus(r.category.id)}>
                     <span className="cat-dot" style={{ background: categoryColor(r.category) }} aria-hidden="true" />
                     <span>{r.category.name}</span>
                   </button>
@@ -184,13 +184,16 @@ function Planning({ tasks, categories, onFocus }: { tasks: Task[]; categories: C
                       // min(): a bar at the far end keeps its min-width inside the track.
                       style={{ left: `min(${pct(left)}, 100% - 0.5rem)`, width: pct(scale(dayOffset(r.end, now) + 1) - left) }}
                       title={[
-                        r.category.name,
+                        `${r.category.name} · ${r.done}/${r.total} done`,
                         ...r.tasks.map((t) => `${dayMonth(new Date(t.dueDate))} ${t.title}`),
                         ...pairs.filter((p) => p.includes(r.category.name)).map((p) => `Overlaps ${p.find((n) => n !== r.category.name)}`),
                       ].join('\n')}
                     >
+                      {/* Filled part = done share of the category. */}
+                      {r.done > 0 && <span className="plan-fill" style={{ width: pct(r.done / r.total) }} />}
                       <span className="sr-only">
                         {[
+                          `${r.done}/${r.total} done`,
                           ...r.tasks.map((t) => `${dayMonth(new Date(t.dueDate))} ${t.title}`),
                           ...pairs.filter((p) => p.includes(r.category.name)).map((p) => `Overlaps ${p.find((n) => n !== r.category.name)}`),
                         ].join(', ')}
@@ -225,12 +228,12 @@ interface DashboardProps {
   onSelectTask: (id: string) => void
   /** Clicking a category name in the planning: focus mode on it. */
   onFocus: (id: string) => void
+  /** Current project (pinned or derived), its planning row in bold. */
+  currentId?: string | null
 }
 
-type DueTask = Task & { dueDate: string }
-
 // Dashboard strip above the board: today's agenda (overdue + due today) on the left, the planning and activity beside it.
-export function Dashboard({ tasks, categories, onSelectTask, onFocus }: DashboardProps) {
+export function Dashboard({ tasks, categories, onSelectTask, onFocus, currentId = null }: DashboardProps) {
   const [stats, setStats] = useState<Stats | null>(null)
   const [failed, setFailed] = useState(false)
   const [year, setYear] = useState(false)
@@ -256,17 +259,11 @@ export function Dashboard({ tasks, categories, onSelectTask, onFocus }: Dashboar
     }
   }, [doneCount, attempt])
 
-  // Open tasks overdue or due today, soonest first: what to do now.
   const now = new Date()
-  const today = localDay(now)
-  const due = tasks
-    .filter((t): t is DueTask => !t.done && !!t.dueDate && localDay(new Date(t.dueDate)) <= today)
-    .sort((a, b) => new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime())
-  const overdue = due.filter((t) => dueStatus(t.dueDate, now) === 'overdue')
-  const dueToday = due.filter((t) => !overdue.includes(t))
+  const { due, overdue, dueToday } = todayTasks(tasks, now)
   // First AGENDA_MAX rows in display order, unless expanded.
   let room = allDue ? due.length : AGENDA_MAX
-  const shown = ([['Overdue', overdue], ['Due today', dueToday]] as const).map(([name, list]): [string, DueTask[]] => {
+  const shown = ([['Overdue', overdue], ['Due today', dueToday]] as const).map(([name, list]): [string, DatedTask[]] => {
     const kept = list.slice(0, room)
     room -= kept.length
     return [name, kept]
@@ -316,7 +313,7 @@ export function Dashboard({ tasks, categories, onSelectTask, onFocus }: Dashboar
         )}
       </div>
       <div className="dash-side">
-        <Planning tasks={tasks} categories={categories} onFocus={onFocus} />
+        <Planning tasks={tasks} categories={categories} onFocus={onFocus} currentId={currentId} />
         <div className="dash-card dash-activity">
           <div className="dash-head">
             <h3>Activity</h3>

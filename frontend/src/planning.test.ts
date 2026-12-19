@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Task } from './types'
-import { dayOffset, overlaps, planRows, planScale } from './planning'
+import { currentProject, dayOffset, overlaps, planRows, planScale, todayTasks } from './planning'
 
 // Local noon, 16 Dec 2026: day offsets stay whole across DST.
 const now = new Date(2026, 11, 16, 12)
@@ -49,6 +49,10 @@ describe('planRows', () => {
     expect(rows.map((r) => r.overdue)).toEqual([true, false, false])
   })
 
+  it('counts done / all tasks of each row, subtasks included', () => {
+    expect(rows.map((r) => [r.done, r.total])).toEqual([[0, 2], [1, 4], [0, 1]])
+  })
+
   it('lists categories with open tasks but no date, ignoring done-only ones', () => {
     expect(undated).toEqual(['task_manager'])
   })
@@ -93,5 +97,36 @@ describe('planScale', () => {
     expect(scale(21)).toBeCloseTo(0.6)
     expect(scale(71)).toBeCloseTo(0.8)
     expect(scale(121)).toBeCloseTo(1)
+  })
+})
+
+describe('currentProject', () => {
+  const { rows } = planRows([task('o', 'ocya', { dueDate: on(15) }), task('m', 'muslim', { dueDate: on(17) }), task('r', 'rag', { dueDate: on(19) })], categories, now)
+
+  it('keeps the pinned category while it exists', () => {
+    expect(currentProject(rows, categories, 'tm')).toBe('tm')
+  })
+
+  it('else takes the side project starting first, never OCYA', () => {
+    expect(currentProject(rows, categories, null)).toBe('muslim')
+    expect(currentProject(rows, categories, 'deleted')).toBe('muslim')
+    expect(currentProject([], categories, null)).toBeNull()
+  })
+})
+
+describe('todayTasks', () => {
+  it('splits the open tasks due up to tonight into overdue and due today, soonest first', () => {
+    const { due, overdue, dueToday } = todayTasks(
+      [
+        task('tonight', 'rag', { dueDate: on(16, 23) }),
+        task('late', 'rag', { dueDate: on(16, 9) }),
+        task('tomorrow', 'rag', { dueDate: on(17, 1) }),
+        task('done', 'rag', { dueDate: on(15), done: true }),
+      ],
+      now,
+    )
+    expect(due.map((t) => t.id)).toEqual(['late', 'tonight'])
+    expect(overdue.map((t) => t.id)).toEqual(['late'])
+    expect(dueToday.map((t) => t.id)).toEqual(['tonight'])
   })
 })

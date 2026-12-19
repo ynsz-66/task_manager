@@ -11,12 +11,14 @@ import { ConfirmDialog } from './components/ConfirmDialog'
 import { Modal } from './components/Modal'
 import { ShortcutsHelp } from './components/ShortcutsHelp'
 import { Dashboard } from './components/Dashboard'
+import { Sidebar, SidebarIcon, ThemeToggle } from './components/Sidebar'
+import { currentProject, planRows } from './planning'
 import { UndoToast } from './components/UndoToast'
 import { logout } from './auth/session'
 import './App.css'
 
 function App() {
-  const { theme, toggleTheme, showDashboard, toggleDashboard, focusId, setFocus } = usePreferences()
+  const { theme, toggleTheme, showDashboard, toggleDashboard, focusId, setFocus, showSidebar, toggleSidebar, pinnedId, setPinned } = usePreferences()
   const board = useBoard()
   const { tasks, categories, error } = board
   const [categoryToDelete, setCategoryToDelete] = useState<Category | null>(null)
@@ -25,21 +27,38 @@ function App() {
   const [showHelp, setShowHelp] = useState(false)
   const headerRef = useRef<HTMLElement>(null)
   const categoryInputRef = useRef<HTMLInputElement>(null)
+  const sideInputRef = useRef<HTMLInputElement>(null)
   const selectTaskRef = useRef<((id: string) => void) | null>(null)
   const hideHeaderRef = useRef<(() => void) | null>(null)
   const headerHidden = useHideOnScroll(headerRef, hideHeaderRef)
+  // Focus mode is about the one project: no sidebar, no dashboard, whatever the preferences say (they are kept).
+  const inFocus = focusId != null && categories.some((c) => c.id === focusId)
+  const sidebarShown = showSidebar && !inFocus
+  const currentId = currentProject(planRows(tasks, categories).rows, categories, pinnedId)
 
-  // Focus mode morphs: the browser animates each column from its old box to its new one (App.css ::view-transition).
+  // `c`: the visible field (the sidebar's on a wide screen, the header's otherwise); the header reveals itself while it has the focus.
+  function focusNewCategory() {
+    const visible = [sideInputRef.current, categoryInputRef.current].find((el) => el && el.offsetParent !== null)
+    ;(visible ?? categoryInputRef.current)?.focus()
+  }
+
+  // Layout changes morph: the browser animates each column from its old box to its new one, the sidebar slides
+  // in and out on its left edge (App.css ::view-transition). Without the API the change is immediate.
+  function morph(update: () => void) {
+    if (!('startViewTransition' in document)) return update()
+    return document.startViewTransition(() => flushSync(update))
+  }
+
   // From one category to another, the column slides toward the picked one's side (data-slide, read by App.css).
   function changeFocus(id: string | null) {
-    if (!('startViewTransition' in document)) return setFocus(id)
     const from = categories.findIndex((c) => c.id === focusId)
     const to = categories.findIndex((c) => c.id === id)
     const root = document.documentElement
-    if (from !== -1 && to !== -1 && from !== to) root.dataset.slide = to > from ? 'next' : 'prev'
-    const transition = document.startViewTransition(() => flushSync(() => setFocus(id)))
-    transition.finished.finally(() => delete root.dataset.slide)
+    if (from !== -1 && to !== -1 && from !== to && 'startViewTransition' in document) root.dataset.slide = to > from ? 'next' : 'prev'
+    morph(() => setFocus(id))?.finished.finally(() => delete root.dataset.slide)
   }
+
+  const toggleSidebarMorph = () => morph(toggleSidebar)
 
   // Confirm only if the category has tasks (they will be moved to Other).
   function requestDeleteCategory(id: string) {
@@ -55,76 +74,93 @@ function App() {
 
   return (
     <>
-      {/* One translucent bar on top of the board: hides while scrolling down, comes back on scroll up. */}
-      <header ref={headerRef} className={headerHidden ? 'top hidden' : 'top'}>
-        <div className="top-row">
-          <h1>Tasks</h1>
-          <div className="prefs">
-            <button type="button" className="ghost" onClick={toggleDashboard} aria-pressed={showDashboard}>
-              Dashboard
-            </button>
-            <button type="button" className="ghost" onClick={() => setShowHelp(true)} aria-label="Keyboard shortcuts">
-              ?
-            </button>
-            <button
-              type="button"
-              className="ghost theme-toggle"
-              onClick={toggleTheme}
-              aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-              title={theme === 'dark' ? 'Light mode' : 'Dark mode'}
-            >
-              {/* The icon shows the mode a click leads to: sun in dark mode, moon in light mode. */}
-              {theme === 'dark' ? (
-                <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
-                  <circle cx="10" cy="10" r="3.5" fill="currentColor" />
-                  <path
-                    d="M10 1.5v2M10 16.5v2M1.5 10h2M16.5 10h2M4 4l1.4 1.4M14.6 14.6L16 16M4 16l1.4-1.4M14.6 5.4L16 4"
-                    stroke="currentColor"
-                    strokeWidth="1.6"
-                    strokeLinecap="round"
-                  />
-                </svg>
-              ) : (
-                <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
-                  <path d="M16.5 12.2A7 7 0 0 1 7.8 3.5a7 7 0 1 0 8.7 8.7z" fill="currentColor" />
-                </svg>
-              )}
-            </button>
-            <button type="button" className="ghost" onClick={logout}>
-              Log out
-            </button>
-          </div>
+      <div className="shell" data-sidebar={sidebarShown || undefined}>
+        {sidebarShown && (
+          <Sidebar
+            tasks={tasks}
+            categories={categories}
+            showDashboard={showDashboard}
+            onToggleDashboard={toggleDashboard}
+            onFocus={changeFocus}
+            currentId={currentId}
+            pinnedId={pinnedId}
+            onPin={setPinned}
+            onAddCategory={board.addCategory}
+            inputRef={sideInputRef}
+            theme={theme}
+            onToggleTheme={toggleTheme}
+            onRequestHelp={() => setShowHelp(true)}
+            onHide={toggleSidebarMorph}
+          />
+        )}
+        <div className="main">
+          {/* One translucent bar on top of the board: hides while scrolling down, comes back on scroll up.
+              With the sidebar on a wide screen it is not shown (App.css): the sidebar holds the same controls. */}
+          <header ref={headerRef} className={headerHidden ? 'top hidden' : 'top'}>
+            <div className="top-row">
+              <div className="top-title">
+                {!inFocus && (
+                  <button
+                    type="button"
+                    className="ghost icon sidebar-toggle"
+                    onClick={toggleSidebarMorph}
+                    aria-pressed={showSidebar}
+                    aria-label="Show the sidebar"
+                    title="Show the sidebar ( [ )"
+                  >
+                    <SidebarIcon />
+                  </button>
+                )}
+                <h1>Tasks</h1>
+              </div>
+              <div className="prefs">
+                {!inFocus && (
+                  <button type="button" className="ghost" onClick={toggleDashboard} aria-pressed={showDashboard}>
+                    Dashboard
+                  </button>
+                )}
+                <button type="button" className="ghost" onClick={() => setShowHelp(true)} aria-label="Keyboard shortcuts">
+                  ?
+                </button>
+                <ThemeToggle theme={theme} onToggle={toggleTheme} />
+                <button type="button" className="ghost" onClick={logout}>
+                  Log out
+                </button>
+              </div>
+            </div>
+            <AddForms onAddCategory={board.addCategory} inputRef={categoryInputRef} />
+          </header>
+
+          {showDashboard && !inFocus && (
+            <Dashboard
+              tasks={tasks}
+              categories={categories}
+              onSelectTask={(id) => {
+                // The jump scrolls, which would bring the header back over the task: hidden like after a board key.
+                hideHeaderRef.current?.()
+                selectTaskRef.current?.(id)
+              }}
+              onFocus={changeFocus}
+              currentId={currentId}
+            />
+          )}
+
+          <Board
+            board={board}
+            onRequestDeleteCategory={requestDeleteCategory}
+            onRequestClearDone={() => setConfirmClearDone(true)}
+            onRequestClearCategory={(id) => setCategoryToClear(categories.find((c) => c.id === id) ?? null)}
+            onRequestHelp={() => setShowHelp(true)}
+            onRequestStats={toggleDashboard}
+            onRequestSidebar={toggleSidebarMorph}
+            onRequestNewCategory={focusNewCategory}
+            onToggleTheme={toggleTheme}
+            focusId={focusId}
+            onFocus={changeFocus}
+            selectRef={selectTaskRef}
+          />
         </div>
-        <AddForms onAddCategory={board.addCategory} inputRef={categoryInputRef} />
-      </header>
-
-      {showDashboard && (
-        <Dashboard
-          tasks={tasks}
-          categories={categories}
-          onSelectTask={(id) => {
-            // The jump scrolls, which would bring the header back over the task: hidden like after a board key.
-            hideHeaderRef.current?.()
-            selectTaskRef.current?.(id)
-          }}
-          onFocus={changeFocus}
-        />
-      )}
-
-      <Board
-        board={board}
-        onRequestDeleteCategory={requestDeleteCategory}
-        onRequestClearDone={() => setConfirmClearDone(true)}
-        onRequestClearCategory={(id) => setCategoryToClear(categories.find((c) => c.id === id) ?? null)}
-        onRequestHelp={() => setShowHelp(true)}
-        onRequestStats={toggleDashboard}
-        // The header reveals itself while its field has the focus (.top:focus-within).
-        onRequestNewCategory={() => categoryInputRef.current?.focus()}
-        onToggleTheme={toggleTheme}
-        focusId={focusId}
-        onFocus={changeFocus}
-        selectRef={selectTaskRef}
-      />
+      </div>
 
       {/* Always mounted, so screen readers announce the toast when it appears. */}
       <div className="toast-region" role="status">
